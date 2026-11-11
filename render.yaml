@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: gmahk-tanjungbarat
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node server.js
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+

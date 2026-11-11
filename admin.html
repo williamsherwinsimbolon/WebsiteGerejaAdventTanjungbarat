@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CMS Admin Panel - GMAHK Tanjung Barat</title>
+  <link rel="icon" type="image/jpeg" href="https://pathfinderindonesia.wordpress.com/wp-content/uploads/2021/04/logo-advent.jpg?w=1024">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body.admin-body {
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: 'Lato', sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+    
+    /* Login Modal Styles */
+    .login-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+    }
+    .login-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 40px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+      text-align: center;
+    }
+    .login-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      margin-bottom: 16px;
+    }
+    .login-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: #f8fafc;
+    }
+    .login-sub {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    .login-error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid #ef4444;
+      color: #f87171;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    /* Admin Panel Main Styles */
+    .admin-header {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .admin-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+    }
+    .admin-logo img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+    .admin-logo-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .admin-actions {
+      display: flex;
+      gap: 12px;
+    }
+    .btn-admin {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      font-size: 14px;
+    }
+    .btn-admin-primary {
+      background: #3b82f6;
+      color: #fff;
+    }
+    .btn-admin-primary:hover { background: #2563eb; }
+    .btn-admin-success {
+      background: #10b981;
+      color: #fff;
+    }
+    .btn-admin-success:hover { background: #059669; }
+    .btn-admin-danger {
+      background: #ef4444;
+      color: #fff;
+    }
+    .btn-admin-danger:hover { background: #dc2626; }
+    .btn-admin-outline {
+      background: transparent;
+      border: 1px solid #475569;
+      color: #cbd5e1;
+    }
+    .btn-admin-outline:hover { background: #334155; color: #fff; }
+
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: calc(100vh - 73px);
+    }
+    .admin-sidebar {
+      background: #1e293b;
+      border-right: 1px solid #334155;
+      padding: 24px 16px;
+    }
+    .admin-menu {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .admin-tab-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s;
+    }
+    .admin-tab-btn:hover {
+      background: #334155;
+      color: #f8fafc;
+    }
+    .admin-tab-btn.active {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+
+    .admin-content {
+      padding: 32px;
+      max-width: 1100px;
+    }
+    .admin-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .admin-card-title {
+      font-size: 20px;
+      font-weight: bold;
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 12px 16px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      box-sizing: border-box;
+      transition: border 0.2s;
+    }
+    .form-input:focus, .form-textarea:focus {
+      border-color: #3b82f6;
+      outline: none;
+    }
+    .form-textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .item-list-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .item-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 16px;
+      position: relative;
+    }
+    .item-card img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #10b981;
+      color: #fff;
+      padding: 14px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      display: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="admin-body">
+
+  <!-- LOGIN MODAL SCREEN -->
+  <div id="login-overlay" class="login-overlay">
+    <div class="login-box">
+      <img src="https://pathfinderindonesia.wordpress.com/wp-content/uploads/2021/04/logo-advent.jpg?w=1024" alt="Logo Advent" class="login-logo">
+      <h1 class="login-title">Login CMS Admin</h1>
+      <p class="login-sub">Masukan kredensial untuk mengelola website GMAHK Tanjung Barat</p>
+      
+      <div id="login-error" class="login-error">Username atau Password salah!</div>
+
+      <form id="form-login" onsubmit="event.preventDefault(); handleLogin();">
+        <div class="form-group" style="text-align: left;">
+          <label class="form-label">Username</label>
+          <input type="text" id="login-username" class="form-input" placeholder="Masukkan username" required autofocus>
+        </div>
+        <div class="form-group" style="text-align: left;">
+          <label class="form-label">Password</label>
+          <input type="password" id="login-password" class="form-input" placeholder="Masukkan password" required>
+        </div>
+        <button type="submit" class="btn-admin btn-admin-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 15px; margin-top: 8px;">🔑 Masuk ke CMS</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN ADMIN CONTAINER -->
+  <div id="admin-wrapper" style="display: none;">
+    <header class="admin-header">
+      <a href="index.html" class="admin-logo">
+        <img src="https://pathfinderindonesia.wordpress.com/wp-content/uploads/2021/04/logo-advent.jpg?w=1024" alt="Logo Advent">
+        <div class="admin-logo-text">GMAHK Tanjung Barat — CMS Admin</div>
+      </a>
+      <div class="admin-actions" style="align-items: center;">
+        <div id="backend-status-badge" style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; background: #064e3b; color: #34d399; padding: 6px 14px; border-radius: 20px; border: 1px solid #059669; font-weight: 600;">
+          <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span>
+          Database Terhubung (/api/cms)
+        </div>
+        <a href="index.html" target="_blank" class="btn-admin btn-admin-outline">👁️ Lihat Website</a>
+        <button id="btn-save-all" class="btn-admin btn-admin-success">💾 Simpan Perubahan</button>
+        <button id="btn-logout" class="btn-admin btn-admin-danger">🚪 Keluar</button>
+      </div>
+    </header>
+
+    <div class="admin-layout">
+      <aside class="admin-sidebar">
+        <ul class="admin-menu">
+          <li><button class="admin-tab-btn active" data-tab="tab-hero">🖼️ Banner & Hero</button></li>
+          <li><button class="admin-tab-btn" data-tab="tab-jadwal">⛪ Jadwal Kebaktian</button></li>
+          <li><button class="admin-tab-btn" data-tab="tab-pengurus">👥 Pengurus Jemaat</button></li>
+          <li><button class="admin-tab-btn" data-tab="tab-galeri">📸 Galeri Foto</button></li>
+          <li><button class="admin-tab-btn" data-tab="tab-buletin">📋 Buletin Kebaktian</button></li>
+          <li><button class="admin-tab-btn" data-tab="tab-artikel">📰 Artikel & Renungan</button></li>
+          <li><button class="admin-tab-btn" data-tab="tab-pembangunan">🏗️ Pembangunan</button></li>
+          <li><button class="admin-tab-btn" data-tab="tab-doa">🙏 Permohonan Doa <span id="doa-count-badge" style="background:#ef4444; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px; margin-left:auto;">0</span></button></li>
+          <li><button class="admin-tab-btn" data-tab="tab-settings">💾 Backup & Akun</button></li>
+        </ul>
+      </aside>
+
+      <main class="admin-content">
+
+        <!-- TAB 1: HERO & BANNER -->
+        <section id="tab-hero" class="tab-pane">
+          <div class="admin-card">
+            <h2 class="admin-card-title">Pengaturan Hero Utama Header</h2>
+            <div class="form-group">
+              <label class="form-label">Tagline Hero</label>
+              <input type="text" id="hero-tag" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Judul Utama (Teks Putih)</label>
+              <input type="text" id="hero-title" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Judul Sorot (Teks Emas)</label>
+              <input type="text" id="hero-titleSpan" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Sub-Lokasi</label>
+              <input type="text" id="hero-sub" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ayat Alkitab Utama</label>
+              <textarea id="hero-verse" class="form-textarea"></textarea>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-title">
+              <span>Daftar Slide Banner / Kegiatan</span>
+              <button id="btn-add-slide" class="btn-admin btn-admin-primary">+ Tambah Slide</button>
+            </div>
+            <div id="slider-list" class="item-list-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: JADWAL KEBAKTIAN -->
+        <section id="tab-jadwal" class="tab-pane" style="display:none;">
+          <div class="admin-card">
+            <div class="admin-card-title">
+              <span>Daftar Jadwal Kebaktian</span>
+              <button id="btn-add-jadwal" class="btn-admin btn-admin-primary">+ Tambah Jadwal</button>
+            </div>
+            <div id="jadwal-list" class="item-list-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: PENGURUS JEMAAT -->
+        <section id="tab-pengurus" class="tab-pane" style="display:none;">
+          <div class="admin-card">
+            <div class="admin-card-title">
+              <span>Majelis & Pengurus Jemaat</span>
+              <button id="btn-add-pengurus" class="btn-admin btn-admin-primary">+ Tambah Pengurus</button>
+            </div>
+            <div id="pengurus-list" class="item-list-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: GALERI FOTO -->
+        <section id="tab-galeri" class="tab-pane" style="display:none;">
+          <div class="admin-card">
+            <div class="admin-card-title">
+              <span>Daftar Foto Kegiatan Jemaat</span>
+              <button id="btn-add-galeri" class="btn-admin btn-admin-primary">+ Tambah Foto</button>
+            </div>
+            <div id="galeri-list" class="item-list-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: BULETIN KEBAKTIAN -->
+        <section id="tab-buletin" class="tab-pane" style="display:none;">
+          <div class="admin-card">
+            <div class="form-group">
+              <label class="form-label">Foto Background Header Buletin (URL / File Upload)</label>
+              <input type="text" id="buletin-heroImg" class="form-input" placeholder="Masukkan URL Foto atau upload file">
+              <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { document.getElementById('buletin-heroImg').value = url; currentData.buletin.heroImg = url; })" style="margin-top: 6px;">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Sub-judul / Kicker</label>
+              <input type="text" id="buletin-kicker" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Judul Buletin</label>
+              <input type="text" id="buletin-title" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tanggal Kebaktian</label>
+              <input type="text" id="buletin-date" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ayat Sabat</label>
+              <input type="text" id="buletin-verse" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Referensi Ayat</label>
+              <input type="text" id="buletin-verseRef" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tema Pelayanan</label>
+              <input type="text" id="buletin-theme" class="form-input">
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-title">
+              <span>Susunan Acara, Follow The Bible & Lagu Pujian</span>
+              <button id="btn-add-buletin-program" class="btn-admin btn-admin-primary">+ Tambah Item Acara</button>
+            </div>
+            <p style="color: #94a3b8; font-size: 13px; margin-bottom: 20px;">
+              Kelola daftar susunan acara Sabat (seperti Follow The Bible, Lagu Pujian, Pemimpin Acara, Doa, dll.) beserta nama petugas dan bacaan ayat.
+            </p>
+            <div id="buletin-programs-list" class="item-list-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 6: ARTIKEL & RENUNGAN -->
+        <section id="tab-artikel" class="tab-pane" style="display:none;">
+          <div class="admin-card">
+            <div class="admin-card-title">
+              <span>Kelola Artikel & Renungan Jemaat</span>
+              <button id="btn-add-artikel" class="btn-admin btn-admin-primary">+ Tambah Artikel Baru</button>
+            </div>
+            <p style="color: #94a3b8; font-size: 13px; margin-bottom: 20px;">
+              Artikel yang dikelola di sini akan otomatis muncul di Homepage (Halaman Utama), Halaman Kategori Artikel, dan Halaman Detail Artikel lengkap dengan tulisan renungannya.
+            </p>
+            <div id="artikel-list" class="item-list-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 7: PEMBANGUNAN -->
+        <section id="tab-pembangunan" class="tab-pane" style="display:none;">
+          <div class="admin-card">
+            <h2 class="admin-card-title">🏗️ Pengaturan Program Pembangunan</h2>
+            <p style="color: #94a3b8; font-size: 13px; margin-bottom: 20px;">
+              Kelola informasi target pembangunan, dana yang terkumpul, deskripsi proyek, rekening donasi, dan foto-foto progres pembangunan.
+            </p>
+
+            <div class="form-group">
+              <label class="form-label">Judul Program Pembangunan</label>
+              <input type="text" id="pembangunan-form-title" class="form-input" placeholder="e.g. Renovasi Gedung Utama & Lift Jemaat">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Deskripsi Proyek Pembangunan</label>
+              <textarea id="pembangunan-form-desc" class="form-textarea" placeholder="Ringkasan atau penjelasan proyek..."></textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div class="form-group">
+                <label class="form-label">Target Dana (Rp)</label>
+                <input type="text" id="pembangunan-form-target" class="form-input" placeholder="e.g. Rp 120.000.000">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Dana Terkumpul (Rp)</label>
+                <input type="text" id="pembangunan-form-collected" class="form-input" placeholder="e.g. Rp 76.800.000">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Pesan / Himbauan Progres</label>
+              <input type="text" id="pembangunan-form-progressText" class="form-input" placeholder="e.g. Mari bersama membangun rumah Tuhan">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+              <div class="form-group">
+                <label class="form-label">Nama Bank</label>
+                <input type="text" id="pembangunan-form-bankName" class="form-input" placeholder="e.g. Bank BCA">
+              </div>
+              <div class="form-group">
+                <label class="form-label">No Rekening</label>
+                <input type="text" id="pembangunan-form-bankAccount" class="form-input" placeholder="e.g. 123-456-7890">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Atas Nama Rekening</label>
+                <input type="text" id="pembangunan-form-bankOwner" class="form-input" placeholder="e.g. GMAHK Tanjung Barat">
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-title">
+              <span>Foto-Foto Pembangunan & Kolase</span>
+              <button id="btn-add-pembangunan-image" class="btn-admin btn-admin-primary">+ Tambah Foto Pembangunan</button>
+            </div>
+            <div id="pembangunan-images-list" class="item-list-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB: PERMOHONAN DOA -->
+        <section id="tab-doa" class="tab-pane" style="display:none;">
+          <div class="admin-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <div>
+                <h2 class="admin-card-title" style="margin-bottom: 4px;">🙏 Permohonan Doa Jemaat</h2>
+                <p style="color: #94a3b8; margin: 0; font-size: 14px;">Daftar permohonan doa yang dikirim oleh jemaat melalui formulir di website.</p>
+              </div>
+              <button onclick="loadDoaList()" class="btn-admin btn-admin-primary">🔄 Muat Ulang</button>
+            </div>
+            <div id="doa-list-container" style="display: flex; flex-direction: column; gap: 16px; margin-top: 20px;">
+              <div style="color: #94a3b8; padding: 24px; text-align: center;">Memuat permohonan doa...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 8: BACKUP & SETTINGS -->
+        <section id="tab-settings" class="tab-pane" style="display:none;">
+          <div class="admin-card">
+            <h2 class="admin-card-title">🔑 Pengaturan Akun Admin</h2>
+            <div class="form-group">
+              <label class="form-label">Username Baru</label>
+              <input type="text" id="change-username" class="form-input" placeholder="Username baru">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Password Baru</label>
+              <input type="password" id="change-password" class="form-input" placeholder="Password baru">
+            </div>
+            <button id="btn-save-credentials" class="btn-admin btn-admin-primary">Simpan Akun Baru</button>
+          </div>
+
+          <div class="admin-card">
+            <h2 class="admin-card-title">Pencadangan & Pemulihan Data (Backup & Restore)</h2>
+            <p style="color: #94a3b8; line-height: 1.6;">
+              Anda dapat mendownload seluruh konfigurasi website ini ke file JSON untuk backup, atau mengupload file JSON konfigurasi sebelumnya.
+            </p>
+            <div style="display: flex; gap: 16px; margin-top: 20px; flex-wrap: wrap;">
+              <button id="btn-export-json" class="btn-admin btn-admin-primary">📥 Export ke File JSON</button>
+              <label class="btn-admin btn-admin-outline" style="cursor: pointer;">
+                📤 Import File JSON
+                <input type="file" id="input-import-json" accept=".json" style="display: none;">
+              </label>
+              <button id="btn-reset-cms" class="btn-admin btn-admin-danger">⚠️ Reset ke Data Default</button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">✅ Perubahan berhasil disimpan!</div>
+
+  <script type="module">
+    import { getCMSData, saveCMSData, resetCMSData, exportJSON, importJSON, syncFromBackend } from './cms-store.js';
+
+    const AUTH_KEY = 'gmahk_cms_auth_credentials';
+    const SESSION_KEY = 'gmahk_cms_auth_session';
+
+    // Get Auth Credentials
+    function getAuthCredentials() {
+      const stored = localStorage.getItem(AUTH_KEY);
+      if (!stored) {
+        return { username: 'admin', password: 'admin123' };
+      }
+      try {
+        return JSON.parse(stored);
+      } catch {
+        return { username: 'admin', password: 'admin123' };
+      }
+    }
+
+    // Check Login State
+    function checkAuth() {
+      const session = sessionStorage.getItem(SESSION_KEY);
+      if (session === 'true') {
+        document.getElementById('login-overlay').style.display = 'none';
+        document.getElementById('admin-wrapper').style.display = 'block';
+      } else {
+        document.getElementById('login-overlay').style.display = 'flex';
+        document.getElementById('admin-wrapper').style.display = 'none';
+      }
+    }
+
+    window.handleLogin = function() {
+      const u = document.getElementById('login-username').value.trim();
+      const p = document.getElementById('login-password').value.trim();
+      const creds = getAuthCredentials();
+
+      if (u === creds.username && p === creds.password) {
+        sessionStorage.setItem(SESSION_KEY, 'true');
+        document.getElementById('login-error').style.display = 'none';
+        checkAuth();
+      } else {
+        document.getElementById('login-error').style.display = 'block';
+      }
+    };
+
+    document.getElementById('btn-logout').onclick = () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      checkAuth();
+    };
+
+    document.getElementById('btn-save-credentials').onclick = () => {
+      const newU = document.getElementById('change-username').value.trim();
+      const newP = document.getElementById('change-password').value.trim();
+      if (!newU || !newP) {
+        alert('Username dan Password baru tidak boleh kosong!');
+        return;
+      }
+      localStorage.setItem(AUTH_KEY, JSON.stringify({ username: newU, password: newP }));
+      alert('Akun admin berhasil diperbarui! Gunakan username & password baru saat login.');
+    };
+
+    let currentData = getCMSData();
+
+    // Tab Navigation
+    const tabs = document.querySelectorAll('.admin-tab-btn');
+    const panes = document.querySelectorAll('.tab-pane');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        panes.forEach(p => p.style.display = 'none');
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.tab).style.display = 'block';
+      });
+    });
+
+    // Populate Hero Form
+    function populateForm() {
+      document.getElementById('hero-tag').value = currentData.hero.tag || '';
+      document.getElementById('hero-title').value = currentData.hero.title || '';
+      document.getElementById('hero-titleSpan').value = currentData.hero.titleSpan || '';
+      document.getElementById('hero-sub').value = currentData.hero.sub || '';
+      document.getElementById('hero-verse').value = currentData.hero.verse || '';
+
+      document.getElementById('buletin-heroImg').value = currentData.buletin.heroImg || '';
+      document.getElementById('buletin-kicker').value = currentData.buletin.kicker || '';
+      document.getElementById('buletin-title').value = currentData.buletin.title || '';
+      document.getElementById('buletin-date').value = currentData.buletin.date || '';
+      document.getElementById('buletin-verse').value = currentData.buletin.verse || '';
+      document.getElementById('buletin-verseRef').value = currentData.buletin.verseRef || '';
+      document.getElementById('buletin-theme').value = currentData.buletin.theme || '';
+
+      if (!currentData.pembangunan) {
+        currentData.pembangunan = {
+          title: 'Renovasi Gedung Utama & Lift Jemaat',
+          desc: 'Renovasi total gedung kebaktian utama untuk kenyamanan ibadah jemaat.',
+          targetDana: 'Rp 120.000.000',
+          terkumpulDana: 'Rp 76.800.000',
+          progressText: 'Mari bersama membangun rumah Tuhan',
+          bankName: 'Bank BCA',
+          bankAccount: '123-456-7890',
+          bankOwner: 'GMAHK Tanjung Barat',
+          images: [
+            { img: 'image3.jpeg', alt: 'Renovasi Gedung Utama & Lift Jemaat' },
+            { img: 'Image 4.jpeg', alt: 'Proses pembangunan rumah Tuhan' },
+            { img: 'Image 5.jpeg', alt: 'Kebersamaan jemaat dalam pembangunan' }
+          ]
+        };
+      }
+
+      document.getElementById('pembangunan-form-title').value = currentData.pembangunan.title || '';
+      document.getElementById('pembangunan-form-desc').value = currentData.pembangunan.desc || '';
+      document.getElementById('pembangunan-form-target').value = currentData.pembangunan.targetDana || '';
+      document.getElementById('pembangunan-form-collected').value = currentData.pembangunan.terkumpulDana || '';
+      document.getElementById('pembangunan-form-progressText').value = currentData.pembangunan.progressText || '';
+      document.getElementById('pembangunan-form-bankName').value = currentData.pembangunan.bankName || '';
+      document.getElementById('pembangunan-form-bankAccount').value = currentData.pembangunan.bankAccount || '';
+      document.getElementById('pembangunan-form-bankOwner').value = currentData.pembangunan.bankOwner || '';
+
+      const creds = getAuthCredentials();
+      document.getElementById('change-username').value = creds.username;
+
+      renderSliderList();
+      renderJadwalList();
+      renderPengurusList();
+      renderGaleriList();
+      renderBuletinProgramsList();
+      renderArtikelList();
+      renderPembangunanImagesList();
+    }
+
+    // Render Lists
+    function renderSliderList() {
+      const container = document.getElementById('slider-list');
+      container.innerHTML = currentData.slider.map((s, idx) => `
+        <div class="item-card">
+          <img src="${s.img}" alt="Slide">
+          <div class="form-group">
+            <label class="form-label">Judul Slide</label>
+            <input type="text" value="${s.title}" onchange="updateSlide(${idx}, 'title', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">URL Foto / Base64</label>
+            <input type="text" value="${s.img}" onchange="updateSlide(${idx}, 'img', this.value)" class="form-input">
+          </div>
+          <div class="item-card-actions">
+            <button onclick="removeSlide(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderBuletinProgramsList() {
+      const container = document.getElementById('buletin-programs-list');
+      if (!currentData.buletin.programs) currentData.buletin.programs = [];
+      container.innerHTML = currentData.buletin.programs.map((item, idx) => `
+        <div class="item-card">
+          <div style="font-weight: bold; color: #3b82f6; margin-bottom: 8px;">Urutan #${String(idx + 1).padStart(2, '0')}</div>
+          <div class="form-group">
+            <label class="form-label">Nama Acara / Bagian</label>
+            <input type="text" value="${item.name || item.title || ''}" placeholder="e.g. Follow The Bible / Lagu Pujian" onchange="updateBuletinProgram(${idx}, 'name', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Petugas / Bacaan Ayat / Penyanyi</label>
+            <input type="text" value="${item.person || item.desc || ''}" placeholder="e.g. Bpk. Yuvandri - Kejadian 5:1-24" onchange="updateBuletinProgram(${idx}, 'person', this.value)" class="form-input">
+          </div>
+          <button onclick="removeBuletinProgram(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    function renderArtikelList() {
+      const container = document.getElementById('artikel-list');
+      if (!currentData.artikel) currentData.artikel = [];
+      container.innerHTML = currentData.artikel.map((art, idx) => `
+        <div class="item-card" style="grid-column: 1 / -1; margin-bottom: 20px;">
+          <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 12px;">
+            <img src="${art.thumbnail}" alt="Thumb" style="width: 90px; height: 65px; object-fit: cover; border-radius: 6px;">
+            <div style="flex: 1;">
+              <h3 style="margin: 0 0 4px; font-size: 16px; color: #f8fafc;">${art.title || 'Artikel Tanpa Judul'}</h3>
+              <div style="font-size: 12px; color: #94a3b8;">${art.category} • ${art.date} • ${art.author}</div>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">Judul Artikel</label>
+              <input type="text" value="${art.title || ''}" onchange="updateArtikel(${idx}, 'title', this.value)" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Slug URL</label>
+              <input type="text" value="${art.slug || ''}" onchange="updateArtikel(${idx}, 'slug', this.value)" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Kategori</label>
+              <select onchange="updateArtikelCategory(${idx}, this.value)" class="form-input">
+                <option value="Renungan Pagi" ${art.category === 'Renungan Pagi' ? 'selected' : ''}>Renungan Pagi</option>
+                <option value="Sekolah Sabat" ${art.category === 'Sekolah Sabat' ? 'selected' : ''}>Sekolah Sabat</option>
+                <option value="Roh Nubuat" ${art.category === 'Roh Nubuat' ? 'selected' : ''}>Roh Nubuat</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Penulis</label>
+              <input type="text" value="${art.author || ''}" onchange="updateArtikel(${idx}, 'author', this.value)" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tanggal Publikasi</label>
+              <input type="date" value="${art.date || ''}" onchange="updateArtikel(${idx}, 'date', this.value)" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Foto Thumbnail (URL / Upload)</label>
+              <input type="text" value="${art.thumbnail || ''}" onchange="updateArtikel(${idx}, 'thumbnail', this.value)" class="form-input">
+              <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { currentData.artikel[${idx}].thumbnail = url; renderArtikelList(); })" style="margin-top: 4px; font-size: 11px;">
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 8px;">
+            <label class="form-label">Ringkasan Excerpt (Tampil di Homepage / Kartu)</label>
+            <input type="text" value="${art.description || ''}" onchange="updateArtikel(${idx}, 'description', this.value)" class="form-input">
+          </div>
+          <div class="form-group" style="margin-top: 8px;">
+            <label class="form-label">Isi Lengkap Artikel (Markdown / Teks Renungan - Tampil di Detail Page)</label>
+            <textarea style="min-height: 120px;" onchange="updateArtikel(${idx}, 'content', this.value)" class="form-textarea">${art.content || ''}</textarea>
+          </div>
+          <button onclick="removeArtikel(${idx})" class="btn-admin btn-admin-danger" style="margin-top: 10px;">🗑️ Hapus Artikel</button>
+        </div>
+      `).join('');
+    }
+
+    function renderJadwalList() {
+      const container = document.getElementById('jadwal-list');
+      container.innerHTML = currentData.jadwal.map((j, idx) => `
+        <div class="item-card">
+          <div class="form-group">
+            <label class="form-label">Hari</label>
+            <input type="text" value="${j.day}" onchange="updateJadwal(${idx}, 'day', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nama Kebaktian</label>
+            <input type="text" value="${j.name}" onchange="updateJadwal(${idx}, 'name', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tema / Pokok Pembahasan</label>
+            <input type="text" value="${j.theme || ''}" placeholder="e.g. Bertumbuh Dalam Firman" onchange="updateJadwal(${idx}, 'theme', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Waktu</label>
+            <input type="text" value="${j.time}" onchange="updateJadwal(${idx}, 'time', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lokasi</label>
+            <input type="text" value="${j.location}" onchange="updateJadwal(${idx}, 'location', this.value)" class="form-input">
+          </div>
+          <button onclick="removeJadwal(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    function renderPengurusList() {
+      const container = document.getElementById('pengurus-list');
+      container.innerHTML = currentData.pengurus.map((p, idx) => `
+        <div class="item-card">
+          <img src="${p.img}" alt="${p.name}">
+          <div class="form-group">
+            <label class="form-label">Nama Lengkap</label>
+            <input type="text" value="${p.name}" onchange="updatePengurus(${idx}, 'name', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jabatan</label>
+            <input type="text" value="${p.role}" onchange="updatePengurus(${idx}, 'role', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">URL Foto / File</label>
+            <input type="text" value="${p.img}" onchange="updatePengurus(${idx}, 'img', this.value)" class="form-input">
+            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updatePengurus(${idx}, 'img', url))" style="margin-top: 6px;">
+          </div>
+          <button onclick="removePengurus(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    function renderGaleriList() {
+      const container = document.getElementById('galeri-list');
+      container.innerHTML = currentData.galeri.map((g, idx) => `
+        <div class="item-card">
+          <img src="${g.img}" alt="${g.title}">
+          <div class="form-group">
+            <label class="form-label">Judul Foto</label>
+            <input type="text" value="${g.title}" onchange="updateGaleri(${idx}, 'title', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kategori / Badge</label>
+            <input type="text" value="${g.badge}" onchange="updateGaleri(${idx}, 'badge', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tanggal</label>
+            <input type="text" value="${g.date}" onchange="updateGaleri(${idx}, 'date', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">URL Foto / File Upload</label>
+            <input type="text" value="${g.img}" onchange="updateGaleri(${idx}, 'img', this.value)" class="form-input">
+            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updateGaleri(${idx}, 'img', url))" style="margin-top: 6px;">
+          </div>
+          <button onclick="removeGaleri(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    // Helper file uploader (Upload ke backend /api/upload -> public/uploads/)
+    window.uploadImage = function(e, callback) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const dataUrl = event.target.result;
+        try {
+          const res = await fetch('/api/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: file.name, dataUrl })
+          });
+          const json = await res.json();
+          if (res.ok && json.url) {
+            callback(json.url);
+            populateForm();
+            return;
+          }
+        } catch (err) {
+          console.warn('Gagal upload ke server, fallback ke Base64', err);
+        }
+        callback(dataUrl);
+        populateForm();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // Item updates
+    window.updateSlide = (idx, field, val) => { currentData.slider[idx][field] = val; };
+    window.removeSlide = (idx) => { currentData.slider.splice(idx, 1); renderSliderList(); };
+
+    window.updateJadwal = (idx, field, val) => { currentData.jadwal[idx][field] = val; };
+    window.removeJadwal = (idx) => { currentData.jadwal.splice(idx, 1); renderJadwalList(); };
+
+    window.updatePengurus = (idx, field, val) => { currentData.pengurus[idx][field] = val; };
+    window.removePengurus = (idx) => { currentData.pengurus.splice(idx, 1); renderPengurusList(); };
+
+    window.updateGaleri = (idx, field, val) => { currentData.galeri[idx][field] = val; };
+    window.removeGaleri = (idx) => { currentData.galeri.splice(idx, 1); renderGaleriList(); };
+
+    window.updateBuletinProgram = (idx, field, val) => { currentData.buletin.programs[idx][field] = val; };
+    window.removeBuletinProgram = (idx) => { currentData.buletin.programs.splice(idx, 1); renderBuletinProgramsList(); };
+
+    window.updateArtikel = (idx, field, val) => { currentData.artikel[idx][field] = val; };
+    window.updateArtikelCategory = (idx, categoryVal) => {
+      currentData.artikel[idx].category = categoryVal;
+      const slugMap = {
+        'Renungan Pagi': 'renungan-pagi',
+        'Sekolah Sabat': 'sekolah-sabat',
+        'Roh Nubuat': 'roh-nubuat'
+      };
+      currentData.artikel[idx].categorySlug = slugMap[categoryVal] || 'renungan-pagi';
+    };
+    window.removeArtikel = (idx) => { currentData.artikel.splice(idx, 1); renderArtikelList(); };
+
+    // Add Item Handlers
+    document.getElementById('btn-add-slide').onclick = () => {
+      currentData.slider.push({ img: 'image1.jpeg', alt: 'Slide Baru', title: 'Slide Kebaktian Baru' });
+      renderSliderList();
+    };
+
+    document.getElementById('btn-add-artikel').onclick = () => {
+      if (!currentData.artikel) currentData.artikel = [];
+      const now = new Date();
+      const slug = `renungan-${now.getTime()}`;
+      currentData.artikel.unshift({
+        slug,
+        title: 'Judul Renungan / Artikel Baru',
+        date: now.toISOString().slice(0, 10),
+        author: 'Tim Renungan GMAHK Tanjung Barat',
+        thumbnail: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900',
+        category: 'Renungan Pagi',
+        categorySlug: 'renungan-pagi',
+        description: 'Ringkasan renungan singkat...',
+        content: 'Tuliskan isi firman atau renungan lengkap di sini...',
+        tags: ['renungan', 'iman']
+      });
+      renderArtikelList();
+    };
+
+    document.getElementById('btn-add-buletin-program').onclick = () => {
+      if (!currentData.buletin.programs) currentData.buletin.programs = [];
+      currentData.buletin.programs.push({ name: 'Bagian / Lagu Pujian', person: 'Nama Petugas / Penyanyi / Ayat' });
+      renderBuletinProgramsList();
+    };
+
+    document.getElementById('btn-add-jadwal').onclick = () => {
+      currentData.jadwal.push({ id: Date.now(), day: '📅 Sabtu', name: 'Kebaktian Baru', theme: 'Tema Pelayanan Baru', time: '09:00 WIB', location: 'Gedung Utama' });
+      renderJadwalList();
+    };
+
+    document.getElementById('btn-add-pengurus').onclick = () => {
+      currentData.pengurus.push({ id: Date.now(), name: 'Nama Pengurus', role: 'Ketua Jemaat', desc: 'Deskripsi pelayanan...', img: 'octav.png' });
+      renderPengurusList();
+    };
+
+    document.getElementById('btn-add-galeri').onclick = () => {
+      currentData.galeri.push({ id: Date.now(), img: 'image2.jpeg', badge: 'Kebaktian', title: 'Momen Pelayanan Baru', date: new Date().toISOString().slice(0, 10) });
+      renderGaleriList();
+    };
+
+    function renderPembangunanImagesList() {
+      const container = document.getElementById('pembangunan-images-list');
+      if (!container) return;
+      if (!currentData.pembangunan) currentData.pembangunan = {};
+      if (!currentData.pembangunan.images) currentData.pembangunan.images = [];
+      container.innerHTML = currentData.pembangunan.images.map((imgObj, idx) => `
+        <div class="item-card">
+          <img src="${imgObj.img}" alt="${imgObj.alt || 'Pembangunan'}">
+          <div class="form-group">
+            <label class="form-label">Keterangan / Alt Foto #${idx + 1}</label>
+            <input type="text" value="${imgObj.alt || ''}" onchange="updatePembangunanImg(${idx}, 'alt', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">URL Foto / File Upload</label>
+            <input type="text" value="${imgObj.img || ''}" onchange="updatePembangunanImg(${idx}, 'img', this.value)" class="form-input">
+            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updatePembangunanImg(${idx}, 'img', url))" style="margin-top: 6px;">
+          </div>
+          <button onclick="removePembangunanImg(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    window.updatePembangunanImg = (idx, field, val) => {
+      if (!currentData.pembangunan || !currentData.pembangunan.images) return;
+      currentData.pembangunan.images[idx][field] = val;
+      renderPembangunanImagesList();
+    };
+
+    window.removePembangunanImg = (idx) => {
+      if (!currentData.pembangunan || !currentData.pembangunan.images) return;
+      currentData.pembangunan.images.splice(idx, 1);
+      renderPembangunanImagesList();
+    };
+
+    const btnAddPemImg = document.getElementById('btn-add-pembangunan-image');
+    if (btnAddPemImg) {
+      btnAddPemImg.onclick = () => {
+        if (!currentData.pembangunan) currentData.pembangunan = {};
+        if (!currentData.pembangunan.images) currentData.pembangunan.images = [];
+        currentData.pembangunan.images.push({ img: 'image3.jpeg', alt: 'Dokumentasi Pembangunan' });
+        renderPembangunanImagesList();
+      };
+    }
+
+    // Save All
+    document.getElementById('btn-save-all').onclick = async () => {
+      const btn = document.getElementById('btn-save-all');
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Menyimpan...';
+
+      currentData.hero.tag = document.getElementById('hero-tag').value;
+      currentData.hero.title = document.getElementById('hero-title').value;
+      currentData.hero.titleSpan = document.getElementById('hero-titleSpan').value;
+      currentData.hero.sub = document.getElementById('hero-sub').value;
+      currentData.hero.verse = document.getElementById('hero-verse').value;
+
+      currentData.buletin.heroImg = document.getElementById('buletin-heroImg').value;
+      currentData.buletin.kicker = document.getElementById('buletin-kicker').value;
+      currentData.buletin.title = document.getElementById('buletin-title').value;
+      currentData.buletin.date = document.getElementById('buletin-date').value;
+      currentData.buletin.verse = document.getElementById('buletin-verse').value;
+      currentData.buletin.verseRef = document.getElementById('buletin-verseRef').value;
+      currentData.buletin.theme = document.getElementById('buletin-theme').value;
+
+      if (!currentData.pembangunan) currentData.pembangunan = {};
+      currentData.pembangunan.title = document.getElementById('pembangunan-form-title').value;
+      currentData.pembangunan.desc = document.getElementById('pembangunan-form-desc').value;
+      currentData.pembangunan.targetDana = document.getElementById('pembangunan-form-target').value;
+      currentData.pembangunan.terkumpulDana = document.getElementById('pembangunan-form-collected').value;
+      currentData.pembangunan.progressText = document.getElementById('pembangunan-form-progressText').value;
+      currentData.pembangunan.bankName = document.getElementById('pembangunan-form-bankName').value;
+      currentData.pembangunan.bankAccount = document.getElementById('pembangunan-form-bankAccount').value;
+      currentData.pembangunan.bankOwner = document.getElementById('pembangunan-form-bankOwner').value;
+
+      await saveCMSData(currentData);
+
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+
+      const toast = document.getElementById('toast');
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    };
+
+    // Doa List Management
+    window.loadDoaList = async function() {
+      try {
+        const res = await fetch('/api/doa');
+        if (!res.ok) return;
+        const list = await res.json();
+        const badge = document.getElementById('doa-count-badge');
+        if (badge) badge.textContent = list.length;
+        const container = document.getElementById('doa-list-container');
+        if (!container) return;
+        if (list.length === 0) {
+          container.innerHTML = '<div style="color: #94a3b8; padding: 24px; text-align: center;">Belum ada permohonan doa yang masuk.</div>';
+          return;
+        }
+        container.innerHTML = list.map((item) => `
+          <div class="admin-card" style="border-left: 4px solid #3b82f6; margin-bottom: 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+              <div>
+                <strong style="font-size:16px; color:#f8fafc;">${item.nama}</strong>
+                <div style="font-size:12px; color:#94a3b8; margin-top:2px;">📅 ${item.tanggal}</div>
+              </div>
+              <button onclick="deleteDoa(${item.id})" class="btn-admin btn-admin-danger" style="padding:4px 10px; font-size:12px;">🗑️ Hapus</button>
+            </div>
+            <p style="color:#e2e8f0; margin:0; line-height:1.6; white-space:pre-wrap; background:#0f172a; padding:12px; border-radius:8px;">${item.pokokDoa}</p>
+          </div>
+        `).join('');
+      } catch (e) {
+        console.warn('Gagal memuat daftar doa:', e);
+      }
+    };
+
+    window.deleteDoa = async function(id) {
+      if (!confirm('Apakah permohonan doa ini ingin dihapus?')) return;
+      try {
+        const res = await fetch(`/api/doa?id=${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          loadDoaList();
+        }
+      } catch (e) {
+        alert('Gagal menghapus doa');
+      }
+    };
+
+    // Export / Import / Reset
+    document.getElementById('btn-export-json').onclick = () => exportJSON();
+
+    document.getElementById('input-import-json').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (importJSON(event.target.result)) {
+          currentData = getCMSData();
+          populateForm();
+          alert('Data CMS berhasil diimport!');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById('btn-reset-cms').onclick = () => {
+      if (confirm('Apakah Anda yakin ingin mereset seluruh data CMS ke data awal?')) {
+        resetCMSData();
+        currentData = getCMSData();
+        populateForm();
+        alert('Data CMS berhasil direset!');
+      }
+    };
+
+    // Init Auth & Form & Backend Data
+    checkAuth();
+    populateForm();
+
+    syncFromBackend().then((data) => {
+      if (data) {
+        currentData = data;
+        populateForm();
+      }
+      loadDoaList();
+    });
+  </script>
+</body>
+</html>
