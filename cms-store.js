@@ -377,22 +377,41 @@ let heroSliderTimer = null;
 export function initHeroSlider() {
   if (typeof document === 'undefined') return;
   if (heroSliderTimer) clearInterval(heroSliderTimer);
+
+  const wrapper = document.querySelector('#hero-slider .slider-wrapper');
+  const track = document.querySelector('#hero-slider .slider-track');
   const slides = document.querySelectorAll('#hero-slider .slide');
-  if (!slides || slides.length <= 1) {
-    if (slides && slides[0]) slides[0].style.display = 'block';
-    return;
-  }
+  if (!wrapper || !track || !slides.length) return;
 
   let current = 0;
-  slides.forEach((s, i) => {
-    s.style.display = i === 0 ? 'block' : 'none';
+  const total = slides.length;
+  const dots = wrapper.querySelectorAll('.slider-dot');
+  const prevBtn = wrapper.querySelector('.slider-prev');
+  const nextBtn = wrapper.querySelector('.slider-next');
+
+  const goTo = (index) => {
+    current = (index + total) % total;
+    track.style.transform = `translateX(-${current * 100}%)`;
+    dots.forEach((dot, i) => dot.classList.toggle('active', i === current));
+  };
+
+  const startAuto = () => {
+    if (heroSliderTimer) clearInterval(heroSliderTimer);
+    if (total <= 1) return;
+    heroSliderTimer = setInterval(() => goTo(current + 1), 4500);
+  };
+
+  if (prevBtn) prevBtn.onclick = () => { goTo(current - 1); startAuto(); };
+  if (nextBtn) nextBtn.onclick = () => { goTo(current + 1); startAuto(); };
+  dots.forEach((dot, i) => {
+    dot.onclick = () => { goTo(i); startAuto(); };
   });
 
-  heroSliderTimer = setInterval(() => {
-    slides[current].style.display = 'none';
-    current = (current + 1) % slides.length;
-    slides[current].style.display = 'block';
-  }, 4500);
+  wrapper.onmouseenter = () => { if (heroSliderTimer) clearInterval(heroSliderTimer); };
+  wrapper.onmouseleave = startAuto;
+
+  goTo(0);
+  startAuto();
 }
 
 export function renderCMSContent() {
@@ -420,11 +439,28 @@ export function renderCMSContent() {
   // 2. Render Hero Slider
   const sliderWrapper = document.querySelector('#hero-slider .slider-wrapper');
   if (sliderWrapper && data.slider && data.slider.length > 0) {
-    sliderWrapper.innerHTML = data.slider.map((slide) => `
-      <div class="slide">
-        <img src="${slide.img}" alt="${slide.alt || slide.title}" decoding="async">
+    const hasMultiple = data.slider.length > 1;
+    sliderWrapper.innerHTML = `
+      <div class="slider-viewport">
+        <div class="slider-track">
+          ${data.slider.map((slide) => `
+            <div class="slide">
+              <img src="${slide.img}" alt="${slide.alt || slide.title || 'Kegiatan Jemaat'}" decoding="async">
+              ${slide.title ? `<div class="slide-caption">${slide.title}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+        ${hasMultiple ? `
+          <button type="button" class="slider-nav-btn slider-prev" aria-label="Slide sebelumnya">‹</button>
+          <button type="button" class="slider-nav-btn slider-next" aria-label="Slide berikutnya">›</button>
+        ` : ''}
       </div>
-    `).join('');
+      ${hasMultiple ? `
+        <div class="slider-dots">
+          ${data.slider.map((_, i) => `<button type="button" class="slider-dot ${i === 0 ? 'active' : ''}" aria-label="Slide ${i + 1}"></button>`).join('')}
+        </div>
+      ` : ''}
+    `;
     initHeroSlider();
   }
 

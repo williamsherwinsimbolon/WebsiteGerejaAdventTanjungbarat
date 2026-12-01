@@ -2174,39 +2174,114 @@ footer::after {
 /* ===== HERO SLIDER ANTI-CRASH (SCROLL SNAP) ===== */
 /* ===== HERO SLIDER AUTOMATIC (CENTERED & RESPONSIVE) ===== */
 #hero-slider {
-  width: 100%; /* Diubah ke 100% agar background krem memenuhi layar dari ujung ke ujung */
-  height: auto; /* Mengikuti tinggi alami foto agar tidak terpotong gepeng */
-  background-color: #fcf8f2; /* Mengunci warna krem latar belakang seksi kegiatan */
-  margin: 0 auto 80px auto; /* Otomatis menengahkan kontainer dan memberi jarak bawah 80px */
+  width: 100%;
+  height: auto;
+  background-color: #fcf8f2;
+  margin: 0 auto 80px auto;
   padding: 0;
-  overflow: hidden;
 }
 
 .slider-wrapper {
-  max-width: 1100px; /* Membatasi lebar maksimal foto di laptop agar tidak terlalu raksasa */
-  margin: 0 auto; /* KUNCI UTAMA: Memaksa area slider duduk manis tepat di tengah halaman */
-  padding: 0 20px; /* Jarak aman kanan-kiri saat dibuka di HP Android */
-  display: block; /* Menggunakan block biasa agar gambar tidak berbaris bocor ke samping */
+  position: relative;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.slider-viewport {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+  background: #0a1628;
+}
+
+.slider-track {
+  display: flex;
+  transition: transform 0.65s cubic-bezier(0.25, 0.8, 0.25, 1);
+  will-change: transform;
 }
 
 .slide {
+  min-width: 100%;
   width: 100%;
-  display: none; /* Sembunyikan slide cadangan secara default */
-  text-align: center; /* Memaksa konten di dalamnya rata tengah */
-}
-
-/* Memunculkan hanya slide pertama dengan rapi */
-.slide:first-child {
-  display: block !important;
+  flex-shrink: 0;
+  position: relative;
+  display: block;
 }
 
 .slide img {
   display: block;
   width: 100%;
-  height: auto; /* Menjaga aspek rasio foto asli jemaat */
-  margin: 0 auto; /* Memaksa elemen foto horizontal tepat di tengah */
-  border-radius: 8px; /* Bikin sudut foto sedikit membulat modern */
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); /* Efek bayangan halus biar estetik */
+  height: 520px;
+  object-fit: cover;
+  margin: 0 auto;
+}
+
+.slide-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 24px 20px;
+  background: linear-gradient(to top, rgba(10, 22, 40, 0.82), rgba(10, 22, 40, 0));
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-align: left;
+  pointer-events: none;
+}
+
+.slider-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(10, 22, 40, 0.58);
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  transition: background 0.2s, transform 0.2s;
+  backdrop-filter: blur(4px);
+}
+
+.slider-nav-btn:hover {
+  background: rgba(201, 168, 76, 0.9);
+  color: #0a1628;
+}
+
+.slider-prev { left: 14px; }
+.slider-next { right: 14px; }
+
+.slider-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.slider-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(10, 22, 40, 0.22);
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.25s ease;
+}
+
+.slider-dot.active {
+  width: 28px;
+  background: #c9a84c;
 }
 
 /* Lapisan Gelap & Tulisan di Atas Gambar (Jika digunakan) */
@@ -2243,6 +2318,14 @@ footer::after {
   }
   .slider-wrapper {
     padding: 0 15px;
+  }
+  .slide img {
+    height: 260px;
+  }
+  .slider-nav-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
   }
   .slide-overlay h2 { 
     font-size: 1.6rem; 
