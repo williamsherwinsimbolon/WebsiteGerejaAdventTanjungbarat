@@ -282,14 +282,14 @@
 
       <form id="form-login" onsubmit="event.preventDefault(); handleLogin();">
         <div class="form-group" style="text-align: left;">
-          <label class="form-label">Username</label>
-          <input type="text" id="login-username" class="form-input" placeholder="Masukkan username" required autofocus>
+          <label class="form-label">Email Admin</label>
+          <input type="email" id="login-username" class="form-input" placeholder="admin@gmahktanjungbarat.org" required autofocus>
         </div>
         <div class="form-group" style="text-align: left;">
           <label class="form-label">Password</label>
           <input type="password" id="login-password" class="form-input" placeholder="Masukkan password" required>
         </div>
-        <button type="submit" class="btn-admin btn-admin-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 15px; margin-top: 8px;">🔑 Masuk ke CMS</button>
+        <button type="submit" id="btn-login-submit" class="btn-admin btn-admin-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 15px; margin-top: 8px;">🔑 Masuk ke CMS</button>
       </form>
     </div>
   </div>
@@ -304,7 +304,7 @@
       <div class="admin-actions" style="align-items: center;">
         <div id="backend-status-badge" style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; background: #064e3b; color: #34d399; padding: 6px 14px; border-radius: 20px; border: 1px solid #059669; font-weight: 600;">
           <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span>
-          Database Terhubung (/api/cms)
+          Menghubungkan Database...
         </div>
         <a href="index.html" target="_blank" class="btn-admin btn-admin-outline">👁️ Lihat Website</a>
         <button id="btn-save-all" class="btn-admin btn-admin-success">💾 Simpan Perubahan</button>
@@ -535,16 +535,15 @@
         <!-- TAB 8: BACKUP & SETTINGS -->
         <section id="tab-settings" class="tab-pane" style="display:none;">
           <div class="admin-card">
-            <h2 class="admin-card-title">🔑 Pengaturan Akun Admin</h2>
+            <h2 class="admin-card-title">🔑 Ubah Password Admin (Supabase Auth)</h2>
+            <p style="color: #94a3b8; font-size: 14px; margin-top: 0;">
+              Akun admin dikelola melalui Supabase Authentication. Anda dapat mengganti password akun yang sedang login di bawah ini.
+            </p>
             <div class="form-group">
-              <label class="form-label">Username Baru</label>
-              <input type="text" id="change-username" class="form-input" placeholder="Username baru">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Password Baru</label>
+              <label class="form-label">Password Baru (minimal 6 karakter)</label>
               <input type="password" id="change-password" class="form-input" placeholder="Password baru">
             </div>
-            <button id="btn-save-credentials" class="btn-admin btn-admin-primary">Simpan Akun Baru</button>
+            <button id="btn-save-credentials" class="btn-admin btn-admin-primary">Simpan Password Baru</button>
           </div>
 
           <div class="admin-card">
@@ -571,63 +570,115 @@
 
   <script type="module">
     import { getCMSData, saveCMSData, resetCMSData, exportJSON, importJSON, syncFromBackend } from './cms-store.js';
+    import { supabase, isSupabaseConfigured } from './supabase-client.js';
 
-    const AUTH_KEY = 'gmahk_cms_auth_credentials';
-    const SESSION_KEY = 'gmahk_cms_auth_session';
-
-    // Get Auth Credentials
-    function getAuthCredentials() {
-      const stored = localStorage.getItem(AUTH_KEY);
-      if (!stored) {
-        return { username: 'admin', password: 'admin123' };
-      }
-      try {
-        return JSON.parse(stored);
-      } catch {
-        return { username: 'admin', password: 'admin123' };
+    const statusBadge = document.getElementById('backend-status-badge');
+    function updateStatusBadge(userEmail) {
+      if (!statusBadge) return;
+      if (isSupabaseConfigured && supabase) {
+        statusBadge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span> Supabase Cloud (${userEmail || 'Terhubung'})`;
+      } else {
+        statusBadge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#f59e0b;"></span> Mode Lokal (/api/cms)`;
       }
     }
 
-    // Check Login State
-    function checkAuth() {
-      const session = sessionStorage.getItem(SESSION_KEY);
-      if (session === 'true') {
+    function showAuthUI(isLoggedIn, userEmail = '') {
+      if (isLoggedIn) {
         document.getElementById('login-overlay').style.display = 'none';
         document.getElementById('admin-wrapper').style.display = 'block';
+        updateStatusBadge(userEmail);
       } else {
         document.getElementById('login-overlay').style.display = 'flex';
         document.getElementById('admin-wrapper').style.display = 'none';
       }
     }
 
-    window.handleLogin = function() {
-      const u = document.getElementById('login-username').value.trim();
-      const p = document.getElementById('login-password').value.trim();
-      const creds = getAuthCredentials();
-
-      if (u === creds.username && p === creds.password) {
-        sessionStorage.setItem(SESSION_KEY, 'true');
-        document.getElementById('login-error').style.display = 'none';
-        checkAuth();
-      } else {
-        document.getElementById('login-error').style.display = 'block';
-      }
-    };
-
-    document.getElementById('btn-logout').onclick = () => {
-      sessionStorage.removeItem(SESSION_KEY);
-      checkAuth();
-    };
-
-    document.getElementById('btn-save-credentials').onclick = () => {
-      const newU = document.getElementById('change-username').value.trim();
-      const newP = document.getElementById('change-password').value.trim();
-      if (!newU || !newP) {
-        alert('Username dan Password baru tidak boleh kosong!');
+    async function checkAuth() {
+      if (isSupabaseConfigured && supabase) {
+        const { data: { session } } = await supabase.auth.getSession();
+        showAuthUI(Boolean(session), session?.user?.email || '');
+        if (session) {
+          syncFromBackend().then((data) => {
+            if (data) {
+              currentData = data;
+              populateForm();
+            }
+          });
+          loadDoaList();
+        }
         return;
       }
-      localStorage.setItem(AUTH_KEY, JSON.stringify({ username: newU, password: newP }));
-      alert('Akun admin berhasil diperbarui! Gunakan username & password baru saat login.');
+      showAuthUI(false);
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      supabase.auth.onAuthStateChange((_event, session) => {
+        showAuthUI(Boolean(session), session?.user?.email || '');
+      });
+    }
+
+    window.handleLogin = async function() {
+      const email = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+      const errorBox = document.getElementById('login-error');
+      const submitBtn = document.getElementById('btn-login-submit');
+
+      if (!isSupabaseConfigured || !supabase) {
+        errorBox.textContent = 'Konfigurasi Supabase (.env) belum aktif.';
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '⏳ Memverifikasi...';
+      errorBox.style.display = 'none';
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '🔑 Masuk ke CMS';
+
+      if (error) {
+        errorBox.textContent = error.message === 'Invalid login credentials'
+          ? 'Email atau Password salah!'
+          : `Gagal login: ${error.message}`;
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      showAuthUI(true, data?.user?.email || email);
+      const synced = await syncFromBackend();
+      if (synced) {
+        currentData = synced;
+        populateForm();
+      }
+      loadDoaList();
+    };
+
+    document.getElementById('btn-logout').onclick = async () => {
+      if (isSupabaseConfigured && supabase) {
+        await supabase.auth.signOut();
+      }
+      showAuthUI(false);
+    };
+
+    document.getElementById('btn-save-credentials').onclick = async () => {
+      const newP = document.getElementById('change-password').value.trim();
+      if (!newP || newP.length < 6) {
+        alert('Password baru minimal 6 karakter!');
+        return;
+      }
+      if (!isSupabaseConfigured || !supabase) {
+        alert('Supabase belum terkonfigurasi.');
+        return;
+      }
+      const { error } = await supabase.auth.updateUser({ password: newP });
+      if (error) {
+        alert(`Gagal memperbarui password: ${error.message}`);
+        return;
+      }
+      document.getElementById('change-password').value = '';
+      alert('Password admin berhasil diperbarui di Supabase Auth!');
     };
 
     let currentData = getCMSData();
@@ -875,10 +926,35 @@
       `).join('');
     }
 
-    // Helper file uploader (Upload ke backend /api/upload -> public/uploads/)
-    window.uploadImage = function(e, callback) {
+    // Helper file uploader (Upload ke Supabase Storage -> fallback /api/upload -> Base64)
+    window.uploadImage = async function(e, callback) {
       const file = e.target.files[0];
       if (!file) return;
+
+      if (isSupabaseConfigured && supabase) {
+        try {
+          const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const filePath = `${Date.now()}-${cleanName}`;
+          const { error: uploadErr } = await supabase.storage
+            .from('uploads')
+            .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+          if (!uploadErr) {
+            const { data: pub } = supabase.storage.from('uploads').getPublicUrl(filePath);
+            if (pub?.publicUrl) {
+              callback(pub.publicUrl);
+              populateForm();
+              return;
+            }
+          } else {
+            alert(`Gagal upload ke Supabase Storage: ${uploadErr.message}`);
+            return;
+          }
+        } catch (err) {
+          console.warn('Gagal upload ke Supabase Storage:', err);
+        }
+      }
+
       const reader = new FileReader();
       reader.onload = async (event) => {
         const dataUrl = event.target.result;
@@ -1052,22 +1128,55 @@
       currentData.pembangunan.bankAccount = document.getElementById('pembangunan-form-bankAccount').value;
       currentData.pembangunan.bankOwner = document.getElementById('pembangunan-form-bankOwner').value;
 
-      await saveCMSData(currentData);
+      const saveResult = await saveCMSData(currentData);
 
       btn.disabled = false;
       btn.innerHTML = originalText;
+
+      if (saveResult && saveResult.success === false) {
+        alert(`Gagal menyimpan ke database: ${saveResult.error || 'Periksa login & koneksi Supabase Anda.'}`);
+        return;
+      }
 
       const toast = document.getElementById('toast');
       toast.style.display = 'block';
       setTimeout(() => { toast.style.display = 'none'; }, 3000);
     };
 
+    const escapeHtml = (str = '') => String(str)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+
     // Doa List Management
     window.loadDoaList = async function() {
       try {
-        const res = await fetch('/api/doa');
-        if (!res.ok) return;
-        const list = await res.json();
+        let list = [];
+        if (isSupabaseConfigured && supabase) {
+          const { data, error } = await supabase
+            .from('doa')
+            .select('*')
+            .order('created_at', { ascending: false });
+          if (error) {
+            console.warn('Gagal memuat daftar doa dari Supabase:', error.message);
+            return;
+          }
+          list = (data || []).map((row) => ({
+            id: row.id,
+            nama: row.nama,
+            pokokDoa: row.pokok_doa,
+            tanggal: row.created_at
+              ? new Date(row.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })
+              : '-'
+          }));
+        } else {
+          const res = await fetch('/api/doa');
+          if (!res.ok) return;
+          list = await res.json();
+        }
+
         const badge = document.getElementById('doa-count-badge');
         if (badge) badge.textContent = list.length;
         const container = document.getElementById('doa-list-container');
@@ -1080,12 +1189,12 @@
           <div class="admin-card" style="border-left: 4px solid #3b82f6; margin-bottom: 12px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
               <div>
-                <strong style="font-size:16px; color:#f8fafc;">${item.nama}</strong>
-                <div style="font-size:12px; color:#94a3b8; margin-top:2px;">📅 ${item.tanggal}</div>
+                <strong style="font-size:16px; color:#f8fafc;">${escapeHtml(item.nama)}</strong>
+                <div style="font-size:12px; color:#94a3b8; margin-top:2px;">📅 ${escapeHtml(item.tanggal)}</div>
               </div>
-              <button onclick="deleteDoa(${item.id})" class="btn-admin btn-admin-danger" style="padding:4px 10px; font-size:12px;">🗑️ Hapus</button>
+              <button onclick="deleteDoa(${Number(item.id)})" class="btn-admin btn-admin-danger" style="padding:4px 10px; font-size:12px;">🗑️ Hapus</button>
             </div>
-            <p style="color:#e2e8f0; margin:0; line-height:1.6; white-space:pre-wrap; background:#0f172a; padding:12px; border-radius:8px;">${item.pokokDoa}</p>
+            <p style="color:#e2e8f0; margin:0; line-height:1.6; white-space:pre-wrap; background:#0f172a; padding:12px; border-radius:8px;">${escapeHtml(item.pokokDoa)}</p>
           </div>
         `).join('');
       } catch (e) {
@@ -1096,6 +1205,15 @@
     window.deleteDoa = async function(id) {
       if (!confirm('Apakah permohonan doa ini ingin dihapus?')) return;
       try {
+        if (isSupabaseConfigured && supabase) {
+          const { error } = await supabase.from('doa').delete().eq('id', id);
+          if (error) {
+            alert(`Gagal menghapus doa: ${error.message}`);
+            return;
+          }
+          loadDoaList();
+          return;
+        }
         const res = await fetch(`/api/doa?id=${id}`, { method: 'DELETE' });
         if (res.ok) {
           loadDoaList();
@@ -1122,26 +1240,22 @@
       reader.readAsText(file);
     };
 
-    document.getElementById('btn-reset-cms').onclick = () => {
+    document.getElementById('btn-reset-cms').onclick = async () => {
       if (confirm('Apakah Anda yakin ingin mereset seluruh data CMS ke data awal?')) {
-        resetCMSData();
+        const res = await resetCMSData();
+        if (res && res.success === false) {
+          alert(`Gagal mereset data: ${res.error}`);
+          return;
+        }
         currentData = getCMSData();
         populateForm();
         alert('Data CMS berhasil direset!');
       }
     };
 
-    // Init Auth & Form & Backend Data
+    // Init Auth & Form
     checkAuth();
     populateForm();
-
-    syncFromBackend().then((data) => {
-      if (data) {
-        currentData = data;
-        populateForm();
-      }
-      loadDoaList();
-    });
   </script>
 </body>
 </html>

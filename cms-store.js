@@ -2,6 +2,8 @@
  * GMAHK Tanjung Barat - CMS Store Engine & Realtime Hydration
  */
 
+import { supabase, isSupabaseConfigured } from './supabase-client.js';
+
 const STORAGE_KEY = 'gmahk_cms_data_v1';
 
 export const defaultCMSData = {
@@ -218,18 +220,44 @@ export function getCMSData() {
   return data;
 }
 
+function applyLoadedCMSData(rawData) {
+  const merged = { ...defaultCMSData, ...(rawData || {}) };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  if (typeof window !== 'undefined' && merged.artikel) {
+    window.ARTICLES = merged.artikel;
+  }
+  renderCMSContent();
+  window.dispatchEvent(new CustomEvent('cms-data-synced', { detail: merged }));
+  return merged;
+}
+
 export async function syncFromBackend() {
+  // 1. Prioritas utama: Supabase Cloud Database
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data: row, error } = await supabase
+        .from('cms_data')
+        .select('data')
+        .eq('id', 'main')
+        .maybeSingle();
+
+      if (!error && row?.data) {
+        return applyLoadedCMSData(row.data);
+      }
+      if (error) {
+        console.warn('[CMS Sync] Supabase belum siap atau error:', error.message);
+      }
+    } catch (err) {
+      console.warn('[CMS Sync] Gagal membaca dari Supabase:', err);
+    }
+  }
+
+  // 2. Fallback: Local Backend API (/api/cms) saat dev lokal
   try {
     const res = await fetch('/api/cms');
     if (res.ok) {
       const serverData = await res.json();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(serverData));
-      if (typeof window !== 'undefined' && serverData.artikel) {
-        window.ARTICLES = serverData.artikel;
-      }
-      renderCMSContent();
-      window.dispatchEvent(new CustomEvent('cms-data-synced', { detail: serverData }));
-      return serverData;
+      return applyLoadedCMSData(serverData);
     }
   } catch (err) {
     console.warn('[CMS Sync] Backend offline atau tidak terjangkau, menggunakan offline cache.', err);
@@ -245,22 +273,64 @@ export async function saveCMSData(data) {
     }
     window.dispatchEvent(new CustomEvent('cms-data-updated', { detail: data }));
 
-    // Kirim ke Backend API
+    // 1. Simpan ke Supabase Cloud Database jika terkonfigurasi
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase
+        .from('cms_data')
+        .upsert(
+          { id: 'main', data, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        );
+
+      if (error) {
+        console.error('[CMS Save] Gagal menyimpan ke Supabase:', error);
+        return { success: false, error: error.message };
+      }
+
+      // Sinkronkan juga ke local dev API jika sedang aktif di localhost
+      fetch('/api/cms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      }).catch(() => {});
+
+      return { success: true, source: 'supabase' };
+    }
+
+    // 2. Fallback: Kirim ke Local Backend API
     const res = await fetch('/api/cms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
     });
     if (res.ok) {
-      const result = await res.json();
-      return result;
+      return await res.json();
     }
+    return { success: false, error: 'Gagal menyimpan ke server API.' };
   } catch (e) {
     console.warn('[CMS Sync] Gagal mengirim ke server API, data tetap tersimpan di lokal browser.', e);
+    return { success: false, error: e.message };
   }
 }
 
 export async function resetCMSData() {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { error } = await supabase
+        .from('cms_data')
+        .upsert(
+          { id: 'main', data: defaultCMSData, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        );
+      if (error) {
+        console.error('Gagal reset di Supabase:', error);
+        return { success: false, error: error.message };
+      }
+    } catch (e) {
+      console.warn('Gagal reset di Supabase:', e);
+    }
+  }
+
   try {
     await fetch('/api/cms/reset', { method: 'POST' });
   } catch (e) {
@@ -271,6 +341,7 @@ export async function resetCMSData() {
     window.ARTICLES = defaultCMSData.artikel;
   }
   window.dispatchEvent(new CustomEvent('cms-data-updated', { detail: defaultCMSData }));
+  return { success: true };
 }
 
 export function exportJSON() {
@@ -578,6 +649,20 @@ export function initDoaForms() {
       }
 
       try {
+        if (isSupabaseConfigured && supabase) {
+          const { error } = await supabase
+            .from('doa')
+            .insert([{ nama, pokok_doa: pokokDoa, telepon: '-' }]);
+
+          if (!error) {
+            alert('🙏 Puji Tuhan! Permohonan doa Anda telah berhasil dikirim dan tersimpan di database.');
+            form.reset();
+            return;
+          }
+          alert(`Gagal mengirim permohonan doa: ${error.message}`);
+          return;
+        }
+
         const res = await fetch('/api/doa', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

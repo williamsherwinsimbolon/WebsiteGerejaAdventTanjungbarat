@@ -1,3 +1,16 @@
+# Environment & Secrets (JANGAN PERNAH DI-COMMIT)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+.vercel
+.supabase
+
+# Data sensitif lokal (pokok doa jemaat)
+data/doa.json
+
 # Logs
 logs
 *.log
