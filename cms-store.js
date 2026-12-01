@@ -238,7 +238,7 @@ function applyLoadedCMSData(rawData) {
 
 export async function syncFromBackend() {
   try {
-    const res = await fetch('/api/cms');
+    const res = await fetch('/api/cms', { cache: 'no-store' });
     if (res.ok) {
       const serverData = await res.json();
       return applyLoadedCMSData(serverData);

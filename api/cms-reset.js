@@ -1,6 +1,8 @@
 import { verifyAdminToken, getSupabaseAdmin, setCors } from './_auth.js';
 import { defaultCMSData } from '../cms-store.js';
 
+const STORAGE_FALLBACK_PATH = '_db/cms-data.json';
+
 export default async function handler(req, res) {
   setCors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -16,6 +18,19 @@ export default async function handler(req, res) {
     .from('cms_data')
     .upsert({ id: 'main', data: defaultCMSData, updated_at: new Date().toISOString() }, { onConflict: 'id' });
 
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  return res.status(200).json({ success: true, data: defaultCMSData });
+  if (!error) {
+    return res.status(200).json({ success: true, data: defaultCMSData });
+  }
+
+  // Fallback ke Supabase Storage JSON
+  const blob = new Blob([JSON.stringify(defaultCMSData, null, 2)], { type: 'application/json' });
+  const { error: storageErr } = await supabase.storage
+    .from('uploads')
+    .upload(STORAGE_FALLBACK_PATH, blob, { contentType: 'application/json', upsert: true });
+
+  if (!storageErr) {
+    return res.status(200).json({ success: true, data: defaultCMSData });
+  }
+
+  return res.status(500).json({ success: false, error: error.message || storageErr.message });
 }
