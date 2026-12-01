@@ -824,7 +824,7 @@
             <div class="form-group">
               <label class="form-label">Foto Thumbnail (URL / Upload)</label>
               <input type="text" value="${art.thumbnail || ''}" onchange="updateArtikel(${idx}, 'thumbnail', this.value)" class="form-input">
-              <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { currentData.artikel[${idx}].thumbnail = url; renderArtikelList(); })" style="margin-top: 4px; font-size: 11px;">
+              <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { currentData.artikel[${idx}].thumbnail = url; renderArtikelList(); }, 800)" style="margin-top: 4px; font-size: 11px;">
             </div>
           </div>
           <div class="form-group" style="margin-top: 8px;">
@@ -889,7 +889,7 @@
           <div class="form-group">
             <label class="form-label">URL Foto / File</label>
             <input type="text" value="${escAttr(p.img)}" onchange="updatePengurus(${idx}, 'img', this.value)" class="form-input">
-            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updatePengurus(${idx}, 'img', url))" style="margin-top: 6px;">
+            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updatePengurus(${idx}, 'img', url), 400)" style="margin-top: 6px;">
           </div>
           <button onclick="removePengurus(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
         </div>
@@ -916,7 +916,7 @@
           <div class="form-group">
             <label class="form-label">URL Foto / File Upload</label>
             <input type="text" value="${g.img}" onchange="updateGaleri(${idx}, 'img', this.value)" class="form-input">
-            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updateGaleri(${idx}, 'img', url))" style="margin-top: 6px;">
+            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updateGaleri(${idx}, 'img', url), 800)" style="margin-top: 6px;">
           </div>
           <button onclick="removeGaleri(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
         </div>
@@ -961,11 +961,11 @@
       });
     }
 
-    // Helper file uploader (Kompres -> Upload ke /api/upload -> Base64 fallback)
-    window.uploadImage = async function(e, callback) {
+    // Helper file uploader (Auto-Resize sesuai slot -> Upload ke /api/upload -> Base64 fallback)
+    window.uploadImage = async function(e, callback, maxWidth = 1200) {
       const rawFile = e.target.files[0];
       if (!rawFile) return;
-      const file = await compressImageFile(rawFile);
+      const file = await compressImageFile(rawFile, maxWidth, 0.8);
 
       const reader = new FileReader();
       reader.onload = async (event) => {

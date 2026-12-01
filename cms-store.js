@@ -2,8 +2,6 @@
  * GMAHK Tanjung Barat - CMS Store Engine & Realtime Hydration
  */
 
-import { supabase, isSupabaseConfigured } from './supabase-client.js';
-
 const STORAGE_KEY = 'gmahk_cms_data_v1';
 
 export const defaultCMSData = {
@@ -239,27 +237,6 @@ function applyLoadedCMSData(rawData) {
 }
 
 export async function syncFromBackend() {
-  // 1. Prioritas utama: Supabase Cloud Database
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data: row, error } = await supabase
-        .from('cms_data')
-        .select('data')
-        .eq('id', 'main')
-        .maybeSingle();
-
-      if (!error && row?.data) {
-        return applyLoadedCMSData(row.data);
-      }
-      if (error) {
-        console.warn('[CMS Sync] Supabase belum siap atau error:', error.message);
-      }
-    } catch (err) {
-      console.warn('[CMS Sync] Gagal membaca dari Supabase:', err);
-    }
-  }
-
-  // 2. Fallback: Local Backend API (/api/cms) saat dev lokal
   try {
     const res = await fetch('/api/cms');
     if (res.ok) {
@@ -416,9 +393,9 @@ export function renderCMSContent() {
     sliderWrapper.innerHTML = `
       <div class="slider-viewport">
         <div class="slider-track">
-          ${data.slider.map((slide) => `
+          ${data.slider.map((slide, idx) => `
             <div class="slide">
-              <img src="${slide.img}" alt="${slide.alt || slide.title || 'Kegiatan Jemaat'}" decoding="async">
+              <img src="${slide.img}" alt="${slide.alt || slide.title || 'Kegiatan Jemaat'}" ${idx === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
               ${slide.title ? `<div class="slide-caption">${slide.title}</div>` : ''}
             </div>
           `).join('')}
@@ -665,20 +642,6 @@ export function initDoaForms() {
       }
 
       try {
-        if (isSupabaseConfigured && supabase) {
-          const { error } = await supabase
-            .from('doa')
-            .insert([{ nama, pokok_doa: pokokDoa, telepon: '-' }]);
-
-          if (!error) {
-            alert('🙏 Puji Tuhan! Permohonan doa Anda telah berhasil dikirim dan tersimpan di database.');
-            form.reset();
-            return;
-          }
-          alert(`Gagal mengirim permohonan doa: ${error.message}`);
-          return;
-        }
-
         const res = await fetch('/api/doa', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

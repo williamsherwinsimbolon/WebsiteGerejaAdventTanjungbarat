@@ -8,6 +8,7 @@ export default async function handler(req, res) {
   const supabase = getSupabaseAdmin();
 
   if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
     if (!supabase) return res.status(200).json(defaultCMSData);
     const { data, error } = await supabase
       .from('cms_data')
