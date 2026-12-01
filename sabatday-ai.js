@@ -1,14 +1,38 @@
-// Sabatday AI - Interactive Church AI Assistant Component
+// Sabatday AI - Asisten Informasi Website GMAHK Tanjung Barat
+// Hanya menjawab berdasarkan data resmi yang tersedia di website & CMS.
+
+import { getCMSData, defaultCMSData } from './cms-store.js';
 
 (function () {
+  const CHURCH_INFO = {
+    name: 'GMAHK Tanjung Barat',
+    address: 'Jl. Raya Tj. Barat Gg. Remidi No.2, RT.3/RW.4, Tj. Bar., Kec. Jagakarsa, Kota Jakarta Selatan, DKI Jakarta 12530',
+    phone: '+62 812-3456-7890'
+  };
+
+  function escapeHtml(text = '') {
+    return String(text)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+  }
+
+  function tokenize(text = '') {
+    return String(text)
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 3);
+  }
+
   function initSabatdayAI() {
     if (document.querySelector('.sabatday-ai-trigger')) return;
 
-    // 1. Create Backdrop
     const backdrop = document.createElement('div');
     backdrop.className = 'sabatday-ai-backdrop';
 
-    // 2. Create Floating Button
     const triggerBtn = document.createElement('button');
     triggerBtn.className = 'sabatday-ai-trigger';
     triggerBtn.setAttribute('aria-label', 'Buka Sabatday AI Assistant');
@@ -18,7 +42,6 @@
       <span class="sabatday-ai-badge">ONLINE</span>
     `;
 
-    // 3. Create Modal Window
     const modal = document.createElement('div');
     modal.className = 'sabatday-ai-modal';
     modal.innerHTML = `
@@ -27,7 +50,7 @@
           <div class="sabatday-ai-icon">✨</div>
           <div>
             <div class="sabatday-ai-name">Sabatday AI</div>
-            <div class="sabatday-ai-status">Asisten Rohani Digital</div>
+            <div class="sabatday-ai-status">Asisten Informasi Website Gereja</div>
           </div>
         </div>
         <button class="sabatday-ai-close" aria-label="Tutup Chat">✕ Tutup</button>
@@ -36,19 +59,21 @@
       <div class="sabatday-ai-messages" id="ai-messages">
         <div class="ai-msg bot">
           <strong>Sabatday AI:</strong><br>
-          Halo! Saya <strong>Sabatday AI</strong>, asisten rohani digital GMAHK Tanjung Barat. Ada yang bisa saya bantu hari ini? 🌿
+          Halo! Saya <strong>Sabatday AI</strong>. Saya hanya dapat membantu menjawab informasi yang tersedia di website <strong>GMAHK Tanjung Barat</strong>. Ada yang ingin Anda ketahui? 🌿
           <div class="ai-chips">
             <button class="ai-chip" data-prompt="ayat">📖 Ayat Sabat Hari Ini</button>
             <button class="ai-chip" data-prompt="jadwal">⛪ Jadwal Kebaktian</button>
-            <button class="ai-chip" data-prompt="lagu">🎵 Lagu Pujian Sabat Ini</button>
-            <button class="ai-chip" data-prompt="renungan">📜 Renungan Pagi</button>
+            <button class="ai-chip" data-prompt="lagu">📋 Buletin & Acara</button>
+            <button class="ai-chip" data-prompt="renungan">📜 Renungan & Artikel</button>
+            <button class="ai-chip" data-prompt="pengurus">👥 Pengurus Jemaat</button>
+            <button class="ai-chip" data-prompt="pembangunan">🏗️ Info Pembangunan</button>
             <button class="ai-chip" data-prompt="lokasi">📍 Lokasi & Kontak</button>
           </div>
         </div>
       </div>
 
       <form class="sabatday-ai-footer" id="ai-form">
-        <input type="text" class="sabatday-ai-input" id="ai-input" placeholder="Tanyakan firman, jadwal, atau permohonan doa..." autocomplete="off">
+        <input type="text" class="sabatday-ai-input" id="ai-input" placeholder="Tanyakan info yang ada di website gereja..." autocomplete="off">
         <button type="submit" class="sabatday-ai-send" aria-label="Kirim Pesan">➤</button>
       </form>
     `;
@@ -57,7 +82,6 @@
     document.body.appendChild(triggerBtn);
     document.body.appendChild(modal);
 
-    // 4. Elements & Event Listeners
     const closeBtn = modal.querySelector('.sabatday-ai-close');
     const form = modal.querySelector('#ai-form');
     const input = modal.querySelector('#ai-input');
@@ -86,7 +110,6 @@
       }
     });
 
-    // Handle Prompts
     messagesContainer.addEventListener('click', (e) => {
       const chip = e.target.closest('.ai-chip');
       if (chip) {
@@ -117,7 +140,7 @@
       typingDiv.className = 'typing-indicator';
       typingDiv.id = 'ai-typing';
       typingDiv.innerHTML = `
-        <span>Sabatday AI sedang mengetik</span>
+        <span>Sabatday AI sedang mencari di website</span>
         <span class="typing-dot"></span>
         <span class="typing-dot"></span>
         <span class="typing-dot"></span>
@@ -132,96 +155,215 @@
     }
 
     function handleUserMessage(userText, promptType = null) {
-      appendMessage('user', userText);
+      appendMessage('user', escapeHtml(userText));
       showTypingIndicator();
 
       setTimeout(() => {
         removeTypingIndicator();
         const botResponse = getAIResponse(userText.toLowerCase(), promptType);
         appendMessage('bot', botResponse);
-      }, 650);
+      }, 450);
     }
 
-    function getCMSStoreData() {
+    function getWebsiteData() {
       try {
-        const raw = localStorage.getItem('gmahk_cms_data_v1');
-        if (raw) return JSON.parse(raw);
-      } catch (err) {
-        console.warn('Gagal membaca CMS data dari Sabatday AI', err);
+        return getCMSData() || defaultCMSData;
+      } catch {
+        return defaultCMSData;
       }
-      return null;
     }
 
     function getAIResponse(query, promptType) {
-      const cms = getCMSStoreData();
+      const cms = getWebsiteData();
+      const words = tokenize(query);
 
-      if (promptType === 'ayat' || query.includes('ayat') || query.includes('firman') || query.includes('alkitab')) {
-        const verse = (cms && cms.hero && cms.hero.verse) 
-          ? cms.hero.verse 
-          : '"Sebab Aku ini mengetahui rancangan-rancangan apa yang ada pada-Ku mengenai kamu, demikianlah firman TUHAN, yaitu rancangan damai sejahtera dan bukan rancangan kecelakaan, untuk memberikan kepadamu hari depan yang penuh harapan." — Jeremia 29:11';
-        return `📖 <strong>Ayat Sabat Hari Ini:</strong><br>
-        <em>${verse}</em>`;
+      // 1. Sapaan ringan
+      if (!promptType && /^(halo|hai|hi|hello|shalom|selamat pagi|selamat siang|selamat sore|selamat malam|selamat sabat|terima kasih|makasih|thanks)[!.\s]*$/i.test(query.trim())) {
+        return `Shalom! 👋 Saya <strong>Sabatday AI</strong>.<br>Silakan tanyakan informasi seputar <strong>${escapeHtml(CHURCH_INFO.name)}</strong> yang ada di website ini (jadwal ibadah, buletin Sabat, pengurus, renungan, pembangunan, atau lokasi).`;
       }
 
-      if (promptType === 'jadwal' || query.includes('jadwal') || query.includes('jam') || query.includes('waktu') || query.includes('sabat')) {
-        if (cms && cms.jadwal && cms.jadwal.length > 0) {
-          const list = cms.jadwal.map(j => `• <strong>${j.name}:</strong> ${j.day}, ${j.time} (${j.location})`).join('<br>');
-          return `⛪ <strong>Jadwal Kebaktian GMAHK Tanjung Barat:</strong><br>${list}<br><br>Selamat beribadah bersama kami! 😊`;
+      // 2. Ayat / Firman utama di website
+      if (promptType === 'ayat' || query.includes('ayat') || query.includes('firman') || query.includes('matius')) {
+        const verse = cms?.hero?.verse || defaultCMSData.hero.verse;
+        return `📖 <strong>Ayat Utama Website:</strong><br><em>${escapeHtml(verse)}</em>`;
+      }
+
+      // 3. Jadwal Kebaktian
+      if (
+        promptType === 'jadwal' ||
+        query.includes('jadwal') ||
+        query.includes('kebaktian') ||
+        query.includes('ibadah') ||
+        query.includes('vesper') ||
+        query.includes('rabu') ||
+        query.includes('jumat') ||
+        query.includes('jam berapa')
+      ) {
+        const jadwal = cms?.jadwal || [];
+        if (jadwal.length > 0) {
+          const list = jadwal
+            .map((j) => `• <strong>${escapeHtml(j.name)}:</strong> ${escapeHtml(j.day)}, ${escapeHtml(j.time)} (${escapeHtml(j.location)})`)
+            .join('<br>');
+          return `⛪ <strong>Jadwal Kebaktian ${escapeHtml(CHURCH_INFO.name)}:</strong><br>${list}`;
         }
-        return `⛪ <strong>Jadwal Kebaktian GMAHK Tanjung Barat:</strong><br>
-        • <strong>Sekolah Sabat:</strong> Sabtu, 08:30 WIB<br>
-        • <strong>Kebaktian Khotbah:</strong> Sabtu, 11:00 WIB<br>
-        • <strong>Pemuda Advent (PA):</strong> Sabtu, 16:00 WIB<br>
-        • <strong>Kebaktian Doa Rabuan:</strong> Rabu, 19:00 WIB<br><br>
-        Selamat beribadah bersama kami! 😊`;
       }
 
-      if (promptType === 'lagu' || query.includes('lagu') || query.includes('pujian') || query.includes('sing') || query.includes('buletin') || query.includes('acara')) {
-        if (cms && cms.buletin && cms.buletin.programs && cms.buletin.programs.length > 0) {
-          const programs = cms.buletin.programs.slice(0, 5).map(p => `• <strong>${p.name || p.title}:</strong> ${p.person || p.desc}`).join('<br>');
-          return `🎵 <strong>Program Pelayanan & Pujian (${cms.buletin.title || 'Buletin Sabat'}):</strong><br>
-          Tema: <em>"${cms.buletin.theme || 'Bertumbuh Dalam Firman'}"</em><br><br>
-          ${programs}<br><br>
-          <a href="BuletinAcara.html" style="color: #60a5fa; font-size: 13px; text-decoration: underline;">📄 Buka Susunan Acara Lengkap di Buletin</a>`;
+      // 4. Buletin & Susunan Acara Sabat (termasuk pencarian petugas)
+      const programs = cms?.buletin?.programs || [];
+      const matchedPrograms = words.length > 0
+        ? programs.filter((p) =>
+            words.some((w) =>
+              (p.name || p.title || '').toLowerCase().includes(w) ||
+              (p.person || p.desc || '').toLowerCase().includes(w)
+            )
+          )
+        : [];
+
+      if (
+        promptType === 'lagu' ||
+        query.includes('buletin') ||
+        query.includes('susunan acara') ||
+        query.includes('acara') ||
+        query.includes('lagu') ||
+        query.includes('pujian') ||
+        query.includes('petugas') ||
+        query.includes('khotbah') ||
+        query.includes('follow the bible') ||
+        query.includes('mission') ||
+        matchedPrograms.length > 0
+      ) {
+        const b = cms?.buletin || defaultCMSData.buletin;
+        const targetPrograms = matchedPrograms.length > 0 ? matchedPrograms : programs.slice(0, 6);
+        const listHtml = targetPrograms
+          .map((p) => `• <strong>${escapeHtml(p.name || p.title)}:</strong> ${escapeHtml(p.person || p.desc)}`)
+          .join('<br>');
+        return `📋 <strong>${escapeHtml(b.title || 'Buletin Kebaktian Sabat')}</strong><br>
+        <span style="font-size:12px; color:#94a3b8;">${escapeHtml(b.date || '')} • Tema: <em>${escapeHtml(b.theme || '')}</em></span><br><br>
+        ${listHtml}<br><br>
+        <a href="BuletinAcara.html" style="color: #60a5fa; font-size: 13px; text-decoration: underline;">📄 Lihat Susunan Acara Lengkap</a>`;
+      }
+
+      // 5. Majelis & Pengurus Jemaat (termasuk pencarian nama/jabatan)
+      const pengurus = cms?.pengurus || [];
+      const matchedPengurus = words.length > 0
+        ? pengurus.filter((p) =>
+            words.some((w) =>
+              (p.name || '').toLowerCase().includes(w) ||
+              (p.role || '').toLowerCase().includes(w)
+            )
+          )
+        : [];
+
+      if (
+        promptType === 'pengurus' ||
+        query.includes('pengurus') ||
+        query.includes('majelis') ||
+        query.includes('pendeta') ||
+        query.includes('ketua jemaat') ||
+        query.includes('pelayan') ||
+        matchedPengurus.length > 0
+      ) {
+        const list = (matchedPengurus.length > 0 ? matchedPengurus : pengurus)
+          .map((p) => `• <strong>${escapeHtml(p.name)}</strong> — ${escapeHtml(p.role)}`)
+          .join('<br>');
+        return `👥 <strong>Majelis & Pengurus ${escapeHtml(CHURCH_INFO.name)}:</strong><br>${list}`;
+      }
+
+      // 6. Artikel & Renungan (Renungan Pagi, Sekolah Sabat, Roh Nubuat)
+      const artikel = cms?.artikel || [];
+      const matchedArtikel = words.length > 0
+        ? artikel.filter((a) =>
+            words.some((w) =>
+              (a.title || '').toLowerCase().includes(w) ||
+              (a.category || '').toLowerCase().includes(w) ||
+              (a.description || '').toLowerCase().includes(w) ||
+              (a.content || '').toLowerCase().includes(w)
+            )
+          )
+        : [];
+
+      if (
+        promptType === 'renungan' ||
+        query.includes('renungan') ||
+        query.includes('artikel') ||
+        query.includes('roh nubuat') ||
+        query.includes('sekolah sabat') ||
+        matchedArtikel.length > 0
+      ) {
+        const items = (matchedArtikel.length > 0 ? matchedArtikel : artikel).slice(0, 3);
+        if (items.length > 0) {
+          const cards = items
+            .map((a) => `• <strong>${escapeHtml(a.title)}</strong> <em>(${escapeHtml(a.category)})</em><br><span style="font-size:12px; color:#cbd5e1;">${escapeHtml(a.description)}</span><br><a href="artikel-detail.html?slug=${encodeURIComponent(a.slug)}" style="color:#60a5fa; font-size:12px; text-decoration:underline;">📖 Baca selengkapnya</a>`)
+            .join('<br><br>');
+          return `📜 <strong>Artikel & Renungan di Website:</strong><br><br>${cards}`;
         }
-        return `🎵 <strong>Program Pelayanan & Lagu Pujian Sabat Ini:</strong><br>
-        • <strong>Follow The Bible:</strong> Bpk. Yuvandri (Kejadian 5:1-24)<br>
-        • <strong>Lagu Pujian Special:</strong> Orang Muda Advent & Remidian Chorale<br>
-        • <strong>Pemimpin Khotbah:</strong> Bpk. Jufari Raranta`;
       }
 
-      if (promptType === 'renungan' || query.includes('renungan') || query.includes('bacaan') || query.includes('pagi') || query.includes('artikel')) {
-        if (cms && cms.artikel && cms.artikel.length > 0) {
-          const latest = cms.artikel[0];
-          return `📜 <strong>Renungan Terbaru: ${latest.title}</strong><br>
-          <em>"${latest.description}"</em><br><br>
-          <a href="artikel-detail.html?slug=${encodeURIComponent(latest.slug)}" style="color: #60a5fa; font-size: 13px; text-decoration: underline;">📖 Baca Renungan Selengkapnya</a>`;
+      // 7. Pembangunan & Donasi
+      if (
+        promptType === 'pembangunan' ||
+        query.includes('pembangunan') ||
+        query.includes('renovasi') ||
+        query.includes('lift') ||
+        query.includes('donasi') ||
+        query.includes('dana') ||
+        query.includes('rekening') ||
+        query.includes('bank') ||
+        query.includes('bca') ||
+        query.includes('transfer')
+      ) {
+        const pem = cms?.pembangunan || defaultCMSData.pembangunan;
+        return `🏗️ <strong>${escapeHtml(pem.title)}</strong><br>
+        ${escapeHtml(pem.desc)}<br><br>
+        • <strong>Target Dana:</strong> ${escapeHtml(pem.targetDana)}<br>
+        • <strong>Terkumpul:</strong> ${escapeHtml(pem.terkumpulDana)}<br>
+        • <strong>Rekening:</strong> ${escapeHtml(pem.bankName)} — <strong>${escapeHtml(pem.bankAccount)}</strong> (a.n. ${escapeHtml(pem.bankOwner)})`;
+      }
+
+      // 8. Galeri & Kegiatan Jemaat
+      if (query.includes('galeri') || query.includes('foto') || query.includes('kegiatan')) {
+        const galeri = cms?.galeri || [];
+        if (galeri.length > 0) {
+          const list = galeri
+            .map((g) => `• <strong>${escapeHtml(g.title)}</strong> (${escapeHtml(g.badge)} • ${escapeHtml(g.date)})`)
+            .join('<br>');
+          return `📸 <strong>Dokumentasi & Kegiatan Jemaat:</strong><br>${list}<br><br><a href="Kegiatan.html" style="color: #60a5fa; font-size: 13px; text-decoration: underline;">🖼️ Buka Halaman Kegiatan</a>`;
         }
-        return `📜 <strong>Renungan Singkat Sabatday AI:</strong><br>
-        <em>"Ketika kita menyerahkan langkah pertama di pagi hari kepada Tuhan melalui doa, hati kita akan dipenuhi dengan kedamaian dan hikmat yang melampaui segala akal."</em><br><br>
-        Tuhan memberkati aktivitas Anda hari ini! ✨`;
       }
 
-      if (promptType === 'lokasi' || query.includes('lokasi') || query.includes('alamat') || query.includes('kontak') || query.includes('telepon')) {
-        return `📍 <strong>Lokasi & Kontak Gereja:</strong><br>
-        GMAHK Tanjung Barat<br>
-        Jl. Raya Tj. Barat Gg. Remidi No.2, RT.3/RW.4, Jagakarsa, Jakarta Selatan.<br><br>
-        📞 <strong>WhatsApp / Telp:</strong> +62 812-3456-7890`;
+      // 9. Lokasi & Kontak
+      if (
+        promptType === 'lokasi' ||
+        query.includes('lokasi') ||
+        query.includes('alamat') ||
+        query.includes('dimana') ||
+        query.includes('di mana') ||
+        query.includes('kontak') ||
+        query.includes('telepon') ||
+        query.includes('whatsapp') ||
+        query.includes('maps')
+      ) {
+        return `📍 <strong>Lokasi & Kontak ${escapeHtml(CHURCH_INFO.name)}:</strong><br>
+        ${escapeHtml(CHURCH_INFO.address)}<br><br>
+        📞 <strong>Telepon / WhatsApp:</strong> ${escapeHtml(CHURCH_INFO.phone)}`;
       }
 
-      if (query.includes('doa') || query.includes('minta doa')) {
+      // 10. Permohonan Doa
+      if (query.includes('doa') || query.includes('didoakan')) {
         return `🙏 <strong>Permohonan Doa:</strong><br>
-        Kami siap mendoakan pergumulan dan ucapan syukur Anda. Anda dapat menuliskan pokok doa di form bagian paling bawah website (Footer) atau menghubungi majelis gereja kami. Tuhan mendengar setiap doa Anda! ❤️`;
+        Anda dapat mengirimkan pokok doa melalui formulir <strong>"Minta Didoakan"</strong> di bagian bawah (Footer) website ini agar dapat diterima dan didoakan oleh pengurus jemaat.`;
       }
 
-      // Default smart response
-      return `✨ Terima kasih atas pesan Anda! Sebagai <strong>Sabatday AI</strong>, saya selalu siap mendampingi perjalanan rohani Anda di GMAHK Tanjung Barat.<br><br>
-      Ada informasi lain yang ingin Anda ketahui?
+      // 11. Pertanyaan di luar konten website -> Tolak dengan sopan
+      return `Maaf, saya tidak bisa membantumu untuk pertanyaan tersebut. 🙏<br><br>
+      Saya hanya dapat menjawab informasi yang tersedia di website <strong>${escapeHtml(CHURCH_INFO.name)}</strong>. Silakan pilih salah satu topik di bawah ini:
       <div class="ai-chips">
         <button class="ai-chip" data-prompt="ayat">📖 Ayat Sabat</button>
         <button class="ai-chip" data-prompt="jadwal">⛪ Jadwal Ibadah</button>
-        <button class="ai-chip" data-prompt="lagu">🎵 Lagu Pujian</button>
-        <button class="ai-chip" data-prompt="lokasi">📍 Lokasi Gereja</button>
+        <button class="ai-chip" data-prompt="lagu">📋 Buletin & Acara</button>
+        <button class="ai-chip" data-prompt="pengurus">👥 Pengurus</button>
+        <button class="ai-chip" data-prompt="pembangunan">🏗️ Pembangunan</button>
+        <button class="ai-chip" data-prompt="lokasi">📍 Lokasi & Kontak</button>
       </div>`;
     }
   }
