@@ -429,6 +429,10 @@
               <label class="form-label">Tema Pelayanan</label>
               <input type="text" id="buletin-theme" class="form-input">
             </div>
+            <div class="form-group">
+              <label class="form-label">Deskripsi Tema Pelayanan</label>
+              <textarea id="buletin-themeDesc" class="form-textarea"></textarea>
+            </div>
           </div>
 
           <div class="admin-card">
@@ -696,6 +700,13 @@
       });
     });
 
+    const escAttr = (val = '') => String(val ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
+
     // Populate Hero Form
     function populateForm() {
       document.getElementById('hero-tag').value = currentData.hero.tag || '';
@@ -711,6 +722,7 @@
       document.getElementById('buletin-verse').value = currentData.buletin.verse || '';
       document.getElementById('buletin-verseRef').value = currentData.buletin.verseRef || '';
       document.getElementById('buletin-theme').value = currentData.buletin.theme || '';
+      document.getElementById('buletin-themeDesc').value = currentData.buletin.themeDesc || '';
 
       if (!currentData.pembangunan) {
         currentData.pembangunan = {
@@ -739,9 +751,6 @@
       document.getElementById('pembangunan-form-bankAccount').value = currentData.pembangunan.bankAccount || '';
       document.getElementById('pembangunan-form-bankOwner').value = currentData.pembangunan.bankOwner || '';
 
-      const creds = getAuthCredentials();
-      document.getElementById('change-username').value = creds.username;
-
       renderSliderList();
       renderJadwalList();
       renderPengurusList();
@@ -756,14 +765,15 @@
       const container = document.getElementById('slider-list');
       container.innerHTML = currentData.slider.map((s, idx) => `
         <div class="item-card">
-          <img src="${s.img}" alt="Slide">
+          <img src="${escAttr(s.img)}" alt="Slide">
           <div class="form-group">
             <label class="form-label">Judul Slide</label>
-            <input type="text" value="${s.title}" onchange="updateSlide(${idx}, 'title', this.value)" class="form-input">
+            <input type="text" value="${escAttr(s.title)}" onchange="updateSlide(${idx}, 'title', this.value)" class="form-input">
           </div>
           <div class="form-group">
-            <label class="form-label">URL Foto / Base64</label>
-            <input type="text" value="${s.img}" onchange="updateSlide(${idx}, 'img', this.value)" class="form-input">
+            <label class="form-label">URL Foto / Upload File</label>
+            <input type="text" value="${escAttr(s.img)}" onchange="updateSlide(${idx}, 'img', this.value)" class="form-input">
+            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updateSlide(${idx}, 'img', url))" style="margin-top: 6px;">
           </div>
           <div class="item-card-actions">
             <button onclick="removeSlide(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
@@ -880,18 +890,22 @@
       const container = document.getElementById('pengurus-list');
       container.innerHTML = currentData.pengurus.map((p, idx) => `
         <div class="item-card">
-          <img src="${p.img}" alt="${p.name}">
+          <img src="${escAttr(p.img)}" alt="${escAttr(p.name)}">
           <div class="form-group">
             <label class="form-label">Nama Lengkap</label>
-            <input type="text" value="${p.name}" onchange="updatePengurus(${idx}, 'name', this.value)" class="form-input">
+            <input type="text" value="${escAttr(p.name)}" onchange="updatePengurus(${idx}, 'name', this.value)" class="form-input">
           </div>
           <div class="form-group">
             <label class="form-label">Jabatan</label>
-            <input type="text" value="${p.role}" onchange="updatePengurus(${idx}, 'role', this.value)" class="form-input">
+            <input type="text" value="${escAttr(p.role)}" onchange="updatePengurus(${idx}, 'role', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Deskripsi Pelayanan</label>
+            <input type="text" value="${escAttr(p.desc || '')}" onchange="updatePengurus(${idx}, 'desc', this.value)" class="form-input">
           </div>
           <div class="form-group">
             <label class="form-label">URL Foto / File</label>
-            <input type="text" value="${p.img}" onchange="updatePengurus(${idx}, 'img', this.value)" class="form-input">
+            <input type="text" value="${escAttr(p.img)}" onchange="updatePengurus(${idx}, 'img', this.value)" class="form-input">
             <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updatePengurus(${idx}, 'img', url))" style="margin-top: 6px;">
           </div>
           <button onclick="removePengurus(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
@@ -1156,6 +1170,7 @@
       currentData.buletin.verse = document.getElementById('buletin-verse').value;
       currentData.buletin.verseRef = document.getElementById('buletin-verseRef').value;
       currentData.buletin.theme = document.getElementById('buletin-theme').value;
+      currentData.buletin.themeDesc = document.getElementById('buletin-themeDesc').value;
 
       if (!currentData.pembangunan) currentData.pembangunan = {};
       currentData.pembangunan.title = document.getElementById('pembangunan-form-title').value;
