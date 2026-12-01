@@ -29,7 +29,7 @@
   const articleCard = (article) => `
     <a class="artikel-card" href="${articleUrl(article.slug)}">
       <div class="artikel-img">
-        <img src="${article.thumbnail}" alt="${escapeHtml(article.title)}">
+        <img src="${article.thumbnail}" alt="${escapeHtml(article.title)}" loading="lazy" decoding="async">
       </div>
       <div class="artikel-body">
         <div class="artikel-cat">${article.category}</div>

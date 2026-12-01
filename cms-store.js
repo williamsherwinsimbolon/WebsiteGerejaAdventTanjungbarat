@@ -222,11 +222,18 @@ export function getCMSData() {
 
 function applyLoadedCMSData(rawData) {
   const merged = { ...defaultCMSData, ...(rawData || {}) };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  const serialized = JSON.stringify(merged);
+  const prevSerialized = localStorage.getItem(STORAGE_KEY);
+
+  localStorage.setItem(STORAGE_KEY, serialized);
   if (typeof window !== 'undefined' && merged.artikel) {
     window.ARTICLES = merged.artikel;
   }
-  renderCMSContent();
+
+  // Hindari re-render DOM & reload gambar jika data sama persis dengan cache
+  if (prevSerialized !== serialized) {
+    renderCMSContent();
+  }
   window.dispatchEvent(new CustomEvent('cms-data-synced', { detail: merged }));
   return merged;
 }
@@ -415,7 +422,7 @@ export function renderCMSContent() {
   if (sliderWrapper && data.slider && data.slider.length > 0) {
     sliderWrapper.innerHTML = data.slider.map((slide) => `
       <div class="slide">
-        <img src="${slide.img}" alt="${slide.alt || slide.title}">
+        <img src="${slide.img}" alt="${slide.alt || slide.title}" decoding="async">
       </div>
     `).join('');
     initHeroSlider();
@@ -441,7 +448,7 @@ export function renderCMSContent() {
     profileGrid.innerHTML = data.pengurus.map((p) => `
       <div class="profile-card">
         <div class="profile-img-container">
-          <img src="${p.img}" alt="${p.name}">
+          <img src="${p.img}" alt="${p.name}" loading="lazy" decoding="async">
         </div>
         <h3 class="profile-name">${p.name}</h3>
         <h3 class="profile-name2">${p.role}</h3>
@@ -455,7 +462,7 @@ export function renderCMSContent() {
   if (fotoGrid && data.galeri && data.galeri.length > 0) {
     fotoGrid.innerHTML = data.galeri.map((g) => `
       <div class="foto-item">
-        <img src="${g.img}" alt="${g.title}">
+        <img src="${g.img}" alt="${g.title}" loading="lazy" decoding="async">
         <div class="foto-badge">${g.badge}</div>
         <div class="foto-overlay">
           <div class="foto-info">
@@ -471,7 +478,7 @@ export function renderCMSContent() {
   if (kegiatanPhotoGrid && data.galeri && data.galeri.length > 0) {
     kegiatanPhotoGrid.innerHTML = data.galeri.map((g, idx) => `
       <figure class="kegiatan-photo ${idx === 0 ? 'kegiatan-photo-large' : ''}">
-        <img src="${g.img}" alt="${g.title}">
+        <img src="${g.img}" alt="${g.title}" loading="lazy" decoding="async">
         <figcaption>
           <span>${g.badge}</span>
           <strong>${g.title}</strong>
