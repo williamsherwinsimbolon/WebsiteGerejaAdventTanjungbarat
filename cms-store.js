@@ -272,6 +272,13 @@ export async function syncFromBackend() {
   return getCMSData();
 }
 
+function getAuthHeaders() {
+  const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gmahk_admin_token') : null;
+  return token
+    ? { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+    : { 'Content-Type': 'application/json' };
+}
+
 export async function saveCMSData(data) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -280,40 +287,17 @@ export async function saveCMSData(data) {
     }
     window.dispatchEvent(new CustomEvent('cms-data-updated', { detail: data }));
 
-    // 1. Simpan ke Supabase Cloud Database jika terkonfigurasi
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase
-        .from('cms_data')
-        .upsert(
-          { id: 'main', data, updated_at: new Date().toISOString() },
-          { onConflict: 'id' }
-        );
-
-      if (error) {
-        console.error('[CMS Save] Gagal menyimpan ke Supabase:', error);
-        return { success: false, error: error.message };
-      }
-
-      // Sinkronkan juga ke local dev API jika sedang aktif di localhost
-      fetch('/api/cms', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      }).catch(() => {});
-
-      return { success: true, source: 'supabase' };
-    }
-
-    // 2. Fallback: Kirim ke Local Backend API
+    // Kirim ke Backend API (/api/cms -> Vercel Serverless + Supabase / Local Server)
     const res = await fetch('/api/cms', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(data)
     });
+    const result = await res.json().catch(() => ({}));
     if (res.ok) {
-      return await res.json();
+      return result;
     }
-    return { success: false, error: 'Gagal menyimpan ke server API.' };
+    return { success: false, error: result.error || 'Gagal menyimpan ke server API.' };
   } catch (e) {
     console.warn('[CMS Sync] Gagal mengirim ke server API, data tetap tersimpan di lokal browser.', e);
     return { success: false, error: e.message };
@@ -321,25 +305,14 @@ export async function saveCMSData(data) {
 }
 
 export async function resetCMSData() {
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { error } = await supabase
-        .from('cms_data')
-        .upsert(
-          { id: 'main', data: defaultCMSData, updated_at: new Date().toISOString() },
-          { onConflict: 'id' }
-        );
-      if (error) {
-        console.error('Gagal reset di Supabase:', error);
-        return { success: false, error: error.message };
-      }
-    } catch (e) {
-      console.warn('Gagal reset di Supabase:', e);
-    }
-  }
-
   try {
-    await fetch('/api/cms/reset', { method: 'POST' });
+    const res = await fetch('/api/cms-reset', {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) {
+      await fetch('/api/cms/reset', { method: 'POST', headers: getAuthHeaders() }).catch(() => {});
+    }
   } catch (e) {
     console.warn('Gagal reset di server API:', e);
   }

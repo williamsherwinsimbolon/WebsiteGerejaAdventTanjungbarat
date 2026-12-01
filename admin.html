@@ -282,8 +282,8 @@
 
       <form id="form-login" onsubmit="event.preventDefault(); handleLogin();">
         <div class="form-group" style="text-align: left;">
-          <label class="form-label">Email Admin</label>
-          <input type="email" id="login-username" class="form-input" placeholder="admin@gmahktanjungbarat.org" required autofocus>
+          <label class="form-label">Username</label>
+          <input type="text" id="login-username" class="form-input" placeholder="Masukkan username" required autofocus>
         </div>
         <div class="form-group" style="text-align: left;">
           <label class="form-label">Password</label>
@@ -539,15 +539,10 @@
         <!-- TAB 8: BACKUP & SETTINGS -->
         <section id="tab-settings" class="tab-pane" style="display:none;">
           <div class="admin-card">
-            <h2 class="admin-card-title">🔑 Ubah Password Admin (Supabase Auth)</h2>
-            <p style="color: #94a3b8; font-size: 14px; margin-top: 0;">
-              Akun admin dikelola melalui Supabase Authentication. Anda dapat mengganti password akun yang sedang login di bawah ini.
+            <h2 class="admin-card-title">🔑 Keamanan Akun Admin (Vercel Environment Variables)</h2>
+            <p style="color: #94a3b8; font-size: 14px; margin: 0; line-height: 1.6;">
+              Username dan Password login CMS disimpan secara terenkripsi di <strong>Vercel Environment Variables</strong> (<code>ADMIN_USERNAME</code> &amp; <code>ADMIN_PASSWORD</code>), sehingga tidak pernah terekspos di kode website publik. Untuk mengganti password, ubah langsung melalui dashboard Vercel Project Settings → Environment Variables.
             </p>
-            <div class="form-group">
-              <label class="form-label">Password Baru (minimal 6 karakter)</label>
-              <input type="password" id="change-password" class="form-input" placeholder="Password baru">
-            </div>
-            <button id="btn-save-credentials" class="btn-admin btn-admin-primary">Simpan Password Baru</button>
           </div>
 
           <div class="admin-card">
@@ -574,23 +569,24 @@
 
   <script type="module">
     import { getCMSData, saveCMSData, resetCMSData, exportJSON, importJSON, syncFromBackend } from './cms-store.js';
-    import { supabase, isSupabaseConfigured } from './supabase-client.js';
 
+    const TOKEN_KEY = 'gmahk_admin_token';
     const statusBadge = document.getElementById('backend-status-badge');
-    function updateStatusBadge(userEmail) {
-      if (!statusBadge) return;
-      if (isSupabaseConfigured && supabase) {
-        statusBadge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span> Supabase Cloud (${userEmail || 'Terhubung'})`;
-      } else {
-        statusBadge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#f59e0b;"></span> Mode Lokal (/api/cms)`;
-      }
+
+    function getAdminToken() {
+      return sessionStorage.getItem(TOKEN_KEY) || '';
     }
 
-    function showAuthUI(isLoggedIn, userEmail = '') {
+    function updateStatusBadge(username) {
+      if (!statusBadge) return;
+      statusBadge.innerHTML = `<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span> Database Terhubung (${username || 'admin'})`;
+    }
+
+    function showAuthUI(isLoggedIn, username = '') {
       if (isLoggedIn) {
         document.getElementById('login-overlay').style.display = 'none';
         document.getElementById('admin-wrapper').style.display = 'block';
-        updateStatusBadge(userEmail);
+        updateStatusBadge(username);
       } else {
         document.getElementById('login-overlay').style.display = 'flex';
         document.getElementById('admin-wrapper').style.display = 'none';
@@ -598,10 +594,18 @@
     }
 
     async function checkAuth() {
-      if (isSupabaseConfigured && supabase) {
-        const { data: { session } } = await supabase.auth.getSession();
-        showAuthUI(Boolean(session), session?.user?.email || '');
-        if (session) {
+      const token = getAdminToken();
+      if (!token) {
+        showAuthUI(false);
+        return;
+      }
+      try {
+        const res = await fetch('/api/admin-login', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const json = await res.json();
+          showAuthUI(true, json.username || 'admin');
           syncFromBackend().then((data) => {
             if (data) {
               currentData = data;
@@ -609,80 +613,59 @@
             }
           });
           loadDoaList();
+          return;
         }
-        return;
+      } catch (e) {
+        console.warn('Gagal memverifikasi sesi admin:', e);
       }
+      sessionStorage.removeItem(TOKEN_KEY);
       showAuthUI(false);
     }
 
-    if (isSupabaseConfigured && supabase) {
-      supabase.auth.onAuthStateChange((_event, session) => {
-        showAuthUI(Boolean(session), session?.user?.email || '');
-      });
-    }
-
     window.handleLogin = async function() {
-      const email = document.getElementById('login-username').value.trim();
+      const username = document.getElementById('login-username').value.trim();
       const password = document.getElementById('login-password').value.trim();
       const errorBox = document.getElementById('login-error');
       const submitBtn = document.getElementById('btn-login-submit');
-
-      if (!isSupabaseConfigured || !supabase) {
-        errorBox.textContent = 'Konfigurasi Supabase (.env) belum aktif.';
-        errorBox.style.display = 'block';
-        return;
-      }
 
       submitBtn.disabled = true;
       submitBtn.innerHTML = '⏳ Memverifikasi...';
       errorBox.style.display = 'none';
 
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      try {
+        const res = await fetch('/api/admin-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const json = await res.json();
 
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = '🔑 Masuk ke CMS';
+        if (!res.ok || !json.token) {
+          errorBox.textContent = json.error || 'Username atau Password salah!';
+          errorBox.style.display = 'block';
+          return;
+        }
 
-      if (error) {
-        errorBox.textContent = error.message === 'Invalid login credentials'
-          ? 'Email atau Password salah!'
-          : `Gagal login: ${error.message}`;
+        sessionStorage.setItem(TOKEN_KEY, json.token);
+        showAuthUI(true, json.username || username);
+        const synced = await syncFromBackend();
+        if (synced) {
+          currentData = synced;
+          populateForm();
+        }
+        loadDoaList();
+      } catch (err) {
+        errorBox.textContent = 'Gagal terhubung ke server autentikasi.';
         errorBox.style.display = 'block';
-        return;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '🔑 Masuk ke CMS';
       }
-
-      showAuthUI(true, data?.user?.email || email);
-      const synced = await syncFromBackend();
-      if (synced) {
-        currentData = synced;
-        populateForm();
-      }
-      loadDoaList();
     };
 
-    document.getElementById('btn-logout').onclick = async () => {
-      if (isSupabaseConfigured && supabase) {
-        await supabase.auth.signOut();
-      }
+    document.getElementById('btn-logout').onclick = () => {
+      sessionStorage.removeItem(TOKEN_KEY);
       showAuthUI(false);
-    };
-
-    document.getElementById('btn-save-credentials').onclick = async () => {
-      const newP = document.getElementById('change-password').value.trim();
-      if (!newP || newP.length < 6) {
-        alert('Password baru minimal 6 karakter!');
-        return;
-      }
-      if (!isSupabaseConfigured || !supabase) {
-        alert('Supabase belum terkonfigurasi.');
-        return;
-      }
-      const { error } = await supabase.auth.updateUser({ password: newP });
-      if (error) {
-        alert(`Gagal memperbarui password: ${error.message}`);
-        return;
-      }
-      document.getElementById('change-password').value = '';
-      alert('Password admin berhasil diperbarui di Supabase Auth!');
     };
 
     let currentData = getCMSData();
@@ -978,35 +961,11 @@
       });
     }
 
-    // Helper file uploader (Kompres -> Upload ke Supabase Storage -> fallback /api/upload -> Base64)
+    // Helper file uploader (Kompres -> Upload ke /api/upload -> Base64 fallback)
     window.uploadImage = async function(e, callback) {
       const rawFile = e.target.files[0];
       if (!rawFile) return;
       const file = await compressImageFile(rawFile);
-
-      if (isSupabaseConfigured && supabase) {
-        try {
-          const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const filePath = `${Date.now()}-${cleanName}`;
-          const { error: uploadErr } = await supabase.storage
-            .from('uploads')
-            .upload(filePath, file, { cacheControl: '31536000', upsert: false });
-
-          if (!uploadErr) {
-            const { data: pub } = supabase.storage.from('uploads').getPublicUrl(filePath);
-            if (pub?.publicUrl) {
-              callback(pub.publicUrl);
-              populateForm();
-              return;
-            }
-          } else {
-            alert(`Gagal upload ke Supabase Storage: ${uploadErr.message}`);
-            return;
-          }
-        } catch (err) {
-          console.warn('Gagal upload ke Supabase Storage:', err);
-        }
-      }
 
       const reader = new FileReader();
       reader.onload = async (event) => {
@@ -1014,13 +973,20 @@
         try {
           const res = await fetch('/api/upload', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${getAdminToken()}`
+            },
             body: JSON.stringify({ name: file.name, dataUrl })
           });
           const json = await res.json();
           if (res.ok && json.url) {
             callback(json.url);
             populateForm();
+            return;
+          }
+          if (json.error) {
+            alert(`Gagal upload gambar: ${json.error}`);
             return;
           }
         } catch (err) {
@@ -1207,29 +1173,11 @@
     // Doa List Management
     window.loadDoaList = async function() {
       try {
-        let list = [];
-        if (isSupabaseConfigured && supabase) {
-          const { data, error } = await supabase
-            .from('doa')
-            .select('*')
-            .order('created_at', { ascending: false });
-          if (error) {
-            console.warn('Gagal memuat daftar doa dari Supabase:', error.message);
-            return;
-          }
-          list = (data || []).map((row) => ({
-            id: row.id,
-            nama: row.nama,
-            pokokDoa: row.pokok_doa,
-            tanggal: row.created_at
-              ? new Date(row.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })
-              : '-'
-          }));
-        } else {
-          const res = await fetch('/api/doa');
-          if (!res.ok) return;
-          list = await res.json();
-        }
+        const res = await fetch('/api/doa', {
+          headers: { 'Authorization': `Bearer ${getAdminToken()}` }
+        });
+        if (!res.ok) return;
+        const list = await res.json();
 
         const badge = document.getElementById('doa-count-badge');
         if (badge) badge.textContent = list.length;
@@ -1259,16 +1207,10 @@
     window.deleteDoa = async function(id) {
       if (!confirm('Apakah permohonan doa ini ingin dihapus?')) return;
       try {
-        if (isSupabaseConfigured && supabase) {
-          const { error } = await supabase.from('doa').delete().eq('id', id);
-          if (error) {
-            alert(`Gagal menghapus doa: ${error.message}`);
-            return;
-          }
-          loadDoaList();
-          return;
-        }
-        const res = await fetch(`/api/doa?id=${id}`, { method: 'DELETE' });
+        const res = await fetch(`/api/doa?id=${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${getAdminToken()}` }
+        });
         if (res.ok) {
           loadDoaList();
         }

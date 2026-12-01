@@ -2,6 +2,22 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { defaultCMSData } from './cms-store.js';
+import { signAdminToken, verifyAdminToken } from './api/_auth.js';
+
+function loadLocalEnv() {
+  try {
+    const envPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '.env');
+    if (!fs.existsSync(envPath)) return;
+    const lines = fs.readFileSync(envPath, 'utf-8').split(/\r?\n/);
+    for (const line of lines) {
+      const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+      if (m && !process.env[m[1]]) {
+        process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+      }
+    }
+  } catch {}
+}
+loadLocalEnv();
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -77,7 +93,7 @@ export function localApiPlugin() {
           res.statusCode = 204;
           res.setHeader('Access-Control-Allow-Origin', '*');
           res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-          res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+          res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
           res.end();
           return;
         }
@@ -90,6 +106,28 @@ export function localApiPlugin() {
         ensureDirs();
 
         try {
+          // 0. Admin Login (/api/admin-login)
+          if (pathname === '/api/admin-login') {
+            if (req.method === 'GET') {
+              const session = verifyAdminToken(req);
+              if (!session) return sendJSON(res, { authenticated: false }, 401);
+              return sendJSON(res, { authenticated: true, username: session.u });
+            }
+            if (req.method === 'POST') {
+              const body = await readBody(req);
+              const expectedUser = process.env.ADMIN_USERNAME || 'admin';
+              const expectedPass = process.env.ADMIN_PASSWORD || '';
+              if (!expectedPass) {
+                return sendJSON(res, { success: false, error: 'ADMIN_PASSWORD belum diset di .env' }, 500);
+              }
+              if (String(body.username || '').trim() === expectedUser && String(body.password || '').trim() === expectedPass) {
+                const token = signAdminToken(expectedUser);
+                return sendJSON(res, { success: true, token, username: expectedUser });
+              }
+              return sendJSON(res, { success: false, error: 'Username atau Password salah!' }, 401);
+            }
+          }
+
           // 1. Health check
           if (pathname === '/api/health' && req.method === 'GET') {
             return sendJSON(res, {
