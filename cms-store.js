@@ -12,6 +12,10 @@ export const defaultCMSData = {
     sub: 'Jakarta Selatan',
     verse: '"Berbahagialah orang yang miskin di hadapan Allah, karena merekalah yang empunya Kerajaan Surga." — Matius 5:3'
   },
+  sliderSection: {
+    tag: '👥 Kegiatan Jemaat',
+    title: 'Kegiatan Gereja 2026'
+  },
   slider: [
     {
       img: 'image1.jpeg',
@@ -386,7 +390,13 @@ export function renderCMSContent() {
   const heroVerse = document.querySelector('#hero .hero-verse');
   if (heroVerse && data.hero.verse) heroVerse.textContent = data.hero.verse;
 
-  // 2. Render Hero Slider
+  // 2. Render Hero Slider & Judul Seksi
+  const sliderTagEl = document.querySelector('.section-header5 .section-tag');
+  if (sliderTagEl && data.sliderSection?.tag) sliderTagEl.textContent = data.sliderSection.tag;
+
+  const sliderTitleEl = document.querySelector('.section-header5 .section-title');
+  if (sliderTitleEl && data.sliderSection?.title) sliderTitleEl.textContent = data.sliderSection.title;
+
   const sliderWrapper = document.querySelector('#hero-slider .slider-wrapper');
   if (sliderWrapper && data.slider && data.slider.length > 0) {
     const hasMultiple = data.slider.length > 1;

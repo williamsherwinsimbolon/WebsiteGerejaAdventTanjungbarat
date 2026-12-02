@@ -360,6 +360,16 @@
               <span>Daftar Slide Banner / Kegiatan</span>
               <button id="btn-add-slide" class="btn-admin btn-admin-primary">+ Tambah Slide</button>
             </div>
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #334155;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Tagline Seksi Kegiatan</label>
+                <input type="text" id="slider-section-tag" class="form-input" placeholder="e.g. 👥 Kegiatan Jemaat">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Judul Seksi Kegiatan (Di Atas Slider)</label>
+                <input type="text" id="slider-section-title" class="form-input" placeholder="e.g. Kegiatan Gereja 2026">
+              </div>
+            </div>
             <div id="slider-list" class="item-list-grid"></div>
           </div>
         </section>
@@ -697,6 +707,12 @@
       document.getElementById('hero-titleSpan').value = currentData.hero.titleSpan || '';
       document.getElementById('hero-sub').value = currentData.hero.sub || '';
       document.getElementById('hero-verse').value = currentData.hero.verse || '';
+
+      if (!currentData.sliderSection) {
+        currentData.sliderSection = { tag: '👥 Kegiatan Jemaat', title: 'Kegiatan Gereja 2026' };
+      }
+      document.getElementById('slider-section-tag').value = currentData.sliderSection.tag || '';
+      document.getElementById('slider-section-title').value = currentData.sliderSection.title || '';
 
       document.getElementById('buletin-heroImg').value = currentData.buletin.heroImg || '';
       document.getElementById('buletin-kicker').value = currentData.buletin.kicker || '';
@@ -1128,6 +1144,11 @@
       currentData.hero.titleSpan = document.getElementById('hero-titleSpan').value;
       currentData.hero.sub = document.getElementById('hero-sub').value;
       currentData.hero.verse = document.getElementById('hero-verse').value;
+
+      currentData.sliderSection = {
+        tag: document.getElementById('slider-section-tag').value,
+        title: document.getElementById('slider-section-title').value
+      };
 
       currentData.buletin.heroImg = document.getElementById('buletin-heroImg').value;
       currentData.buletin.kicker = document.getElementById('buletin-kicker').value;
