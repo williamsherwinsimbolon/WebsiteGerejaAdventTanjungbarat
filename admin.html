@@ -410,10 +410,19 @@
         <!-- TAB 5: BULETIN KEBAKTIAN -->
         <section id="tab-buletin" class="tab-pane" style="display:none;">
           <div class="admin-card">
-            <div class="form-group">
-              <label class="form-label">Foto Background Header Buletin (URL / File Upload)</label>
-              <input type="text" id="buletin-heroImg" class="form-input" placeholder="Masukkan URL Foto atau upload file">
-              <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { document.getElementById('buletin-heroImg').value = url; currentData.buletin.heroImg = url; })" style="margin-top: 6px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Foto Background Header Buletin (URL / Upload)</label>
+                <img id="preview-buletin-heroImg" src="" alt="Header Buletin" style="width: 100%; height: 140px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; background: #0f172a;">
+                <input type="text" id="buletin-heroImg" class="form-input" placeholder="Masukkan URL Foto atau upload file" oninput="document.getElementById('preview-buletin-heroImg').src = this.value">
+                <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { document.getElementById('buletin-heroImg').value = url; document.getElementById('preview-buletin-heroImg').src = url; currentData.buletin.heroImg = url; }, 1200)" style="margin-top: 6px;">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Foto Kartu Susunan Acara / Tema Pelayanan (URL / Upload)</label>
+                <img id="preview-buletin-sideImg" src="" alt="Foto Susunan Acara" style="width: 100%; height: 140px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; background: #0f172a;">
+                <input type="text" id="buletin-sideImg" class="form-input" placeholder="Masukkan URL Foto atau upload file" oninput="document.getElementById('preview-buletin-sideImg').src = this.value">
+                <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { document.getElementById('buletin-sideImg').value = url; document.getElementById('preview-buletin-sideImg').src = url; currentData.buletin.sideImg = url; }, 1000)" style="margin-top: 6px;">
+              </div>
             </div>
             <div class="form-group">
               <label class="form-label">Sub-judul / Kicker</label>
@@ -715,6 +724,9 @@
       document.getElementById('slider-section-title').value = currentData.sliderSection.title || '';
 
       document.getElementById('buletin-heroImg').value = currentData.buletin.heroImg || '';
+      document.getElementById('preview-buletin-heroImg').src = currentData.buletin.heroImg || '';
+      document.getElementById('buletin-sideImg').value = currentData.buletin.sideImg || 'image2.jpeg';
+      document.getElementById('preview-buletin-sideImg').src = currentData.buletin.sideImg || 'image2.jpeg';
       document.getElementById('buletin-kicker').value = currentData.buletin.kicker || '';
       document.getElementById('buletin-title').value = currentData.buletin.title || '';
       document.getElementById('buletin-date').value = currentData.buletin.date || '';
@@ -1151,6 +1163,7 @@
       };
 
       currentData.buletin.heroImg = document.getElementById('buletin-heroImg').value;
+      currentData.buletin.sideImg = document.getElementById('buletin-sideImg').value;
       currentData.buletin.kicker = document.getElementById('buletin-kicker').value;
       currentData.buletin.title = document.getElementById('buletin-title').value;
       currentData.buletin.date = document.getElementById('buletin-date').value;

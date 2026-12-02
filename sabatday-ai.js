@@ -1,14 +1,11 @@
-// Sabatday AI - Asisten Informasi Website GMAHK Tanjung Barat
-// Hanya menjawab berdasarkan data resmi yang tersedia di website & CMS.
+// Sabatday AI - Asisten Informasi First-Party Website
+// 100% membaca data langsung dari DOM website & CMS live (/api/cms), tanpa data eksternal.
 
-import { getCMSData, defaultCMSData } from './cms-store.js';
+import { getCMSData, syncFromBackend } from './cms-store.js';
 
 (function () {
-  const CHURCH_INFO = {
-    name: 'GMAHK Tanjung Barat',
-    address: 'Jl. Raya Tj. Barat Gg. Remidi No.2, RT.3/RW.4, Tj. Bar., Kec. Jagakarsa, Kota Jakarta Selatan, DKI Jakarta 12530',
-    phone: '+62 812-3456-7890'
-  };
+  let cachedSiteMeta = null;
+  let hasSyncedBackend = false;
 
   function escapeHtml(text = '') {
     return String(text)
@@ -27,8 +24,84 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
       .filter((w) => w.length >= 3);
   }
 
+  function extractSiteMetaFromDoc(doc) {
+    const nameEl = doc.querySelector('.nav-logo-name');
+    const mapsDetails = [...doc.querySelectorAll('#maps .map-detail-text')];
+    let address = '';
+    let phone = '';
+
+    mapsDetails.forEach((el) => {
+      const label = (el.querySelector('strong')?.textContent || '').toLowerCase();
+      const val = (el.querySelector('span')?.textContent || '').trim();
+      if (label.includes('alamat') && val) address = val;
+      if (label.includes('telepon') && val) phone = val;
+    });
+
+    if (!address || !phone) {
+      const footerContacts = [...doc.querySelectorAll('footer .footer-contact-item')];
+      footerContacts.forEach((item) => {
+        const spans = item.querySelectorAll('span');
+        const icon = (spans[0]?.textContent || '').trim();
+        const text = (spans[1]?.textContent || '').trim();
+        if (icon.includes('📍') && !address) address = text;
+        if (icon.includes('📞') && !phone) phone = text;
+      });
+    }
+
+    const mapsLink = doc.querySelector('#maps a.btn-primary')?.getAttribute('href') || '';
+    const tagline = (doc.querySelector('footer .footer-desc')?.textContent || '').trim();
+
+    return {
+      name: (nameEl?.textContent || '').trim(),
+      address,
+      phone,
+      mapsLink,
+      tagline
+    };
+  }
+
+  async function ensureFirstPartyData() {
+    if (!hasSyncedBackend) {
+      hasSyncedBackend = true;
+      await syncFromBackend().catch(() => {});
+    }
+
+    if (!cachedSiteMeta || (!cachedSiteMeta.address && !cachedSiteMeta.phone)) {
+      const currentMeta = extractSiteMetaFromDoc(document);
+      if (currentMeta.address && currentMeta.phone) {
+        cachedSiteMeta = currentMeta;
+      } else {
+        try {
+          const res = await fetch('/index.html', { cache: 'no-cache' });
+          if (res.ok) {
+            const html = await res.text();
+            const parsedDoc = new DOMParser().parseFromString(html, 'text/html');
+            const homeMeta = extractSiteMetaFromDoc(parsedDoc);
+            cachedSiteMeta = {
+              name: currentMeta.name || homeMeta.name,
+              address: currentMeta.address || homeMeta.address,
+              phone: currentMeta.phone || homeMeta.phone,
+              mapsLink: currentMeta.mapsLink || homeMeta.mapsLink,
+              tagline: currentMeta.tagline || homeMeta.tagline
+            };
+          }
+        } catch {
+          cachedSiteMeta = currentMeta;
+        }
+      }
+    }
+
+    return {
+      cms: getCMSData(),
+      site: cachedSiteMeta || extractSiteMetaFromDoc(document)
+    };
+  }
+
   function initSabatdayAI() {
     if (document.querySelector('.sabatday-ai-trigger')) return;
+
+    const initialMeta = extractSiteMetaFromDoc(document);
+    const churchDisplayName = initialMeta.name || 'Website Gereja';
 
     const backdrop = document.createElement('div');
     backdrop.className = 'sabatday-ai-backdrop';
@@ -50,7 +123,7 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
           <div class="sabatday-ai-icon">✨</div>
           <div>
             <div class="sabatday-ai-name">Sabatday AI</div>
-            <div class="sabatday-ai-status">Asisten Informasi Website Gereja</div>
+            <div class="sabatday-ai-status">Asisten Informasi Website</div>
           </div>
         </div>
         <button class="sabatday-ai-close" aria-label="Tutup Chat">✕ Tutup</button>
@@ -59,7 +132,7 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
       <div class="sabatday-ai-messages" id="ai-messages">
         <div class="ai-msg bot">
           <strong>Sabatday AI:</strong><br>
-          Halo! Saya <strong>Sabatday AI</strong>. Saya hanya dapat membantu menjawab informasi yang tersedia di website <strong>GMAHK Tanjung Barat</strong>. Ada yang ingin Anda ketahui? 🌿
+          Halo! Saya <strong>Sabatday AI</strong>. Saya hanya membaca dan menjawab informasi resmi yang tersedia langsung di website <strong>${escapeHtml(churchDisplayName)}</strong>. Ada yang ingin Anda ketahui? 🌿
           <div class="ai-chips">
             <button class="ai-chip" data-prompt="ayat">📖 Ayat Sabat Hari Ini</button>
             <button class="ai-chip" data-prompt="jadwal">⛪ Jadwal Kebaktian</button>
@@ -91,6 +164,7 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
       modal.classList.add('active');
       backdrop.classList.add('active');
       triggerBtn.classList.add('hidden');
+      ensureFirstPartyData();
       setTimeout(() => input.focus(), 150);
     }
 
@@ -109,6 +183,9 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
         closeModal();
       }
     });
+
+    window.addEventListener('cms-data-synced', () => { hasSyncedBackend = true; });
+    window.addEventListener('cms-data-updated', () => { hasSyncedBackend = true; });
 
     messagesContainer.addEventListener('click', (e) => {
       const chip = e.target.closest('.ai-chip');
@@ -140,7 +217,7 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
       typingDiv.className = 'typing-indicator';
       typingDiv.id = 'ai-typing';
       typingDiv.innerHTML = `
-        <span>Sabatday AI sedang mencari di website</span>
+        <span>Sabatday AI sedang membaca data website</span>
         <span class="typing-dot"></span>
         <span class="typing-dot"></span>
         <span class="typing-dot"></span>
@@ -154,38 +231,32 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
       if (typingDiv) typingDiv.remove();
     }
 
-    function handleUserMessage(userText, promptType = null) {
+    async function handleUserMessage(userText, promptType = null) {
       appendMessage('user', escapeHtml(userText));
       showTypingIndicator();
 
-      setTimeout(() => {
-        removeTypingIndicator();
-        const botResponse = getAIResponse(userText.toLowerCase(), promptType);
-        appendMessage('bot', botResponse);
-      }, 450);
+      const { cms, site } = await ensureFirstPartyData();
+      removeTypingIndicator();
+      const botResponse = getAIResponse(userText.toLowerCase(), promptType, cms, site);
+      appendMessage('bot', botResponse);
     }
 
-    function getWebsiteData() {
-      try {
-        return getCMSData() || defaultCMSData;
-      } catch {
-        return defaultCMSData;
-      }
-    }
-
-    function getAIResponse(query, promptType) {
-      const cms = getWebsiteData();
+    function getAIResponse(query, promptType, cms, site) {
+      const churchName = site.name || `${cms?.hero?.title || ''} ${cms?.hero?.titleSpan || ''}`.trim();
       const words = tokenize(query);
 
       // 1. Sapaan ringan
       if (!promptType && /^(halo|hai|hi|hello|shalom|selamat pagi|selamat siang|selamat sore|selamat malam|selamat sabat|terima kasih|makasih|thanks)[!.\s]*$/i.test(query.trim())) {
-        return `Shalom! 👋 Saya <strong>Sabatday AI</strong>.<br>Silakan tanyakan informasi seputar <strong>${escapeHtml(CHURCH_INFO.name)}</strong> yang ada di website ini (jadwal ibadah, buletin Sabat, pengurus, renungan, pembangunan, atau lokasi).`;
+        return `Shalom! 👋 Saya <strong>Sabatday AI</strong>.<br>Silakan tanyakan informasi seputar <strong>${escapeHtml(churchName)}</strong> yang ada di website ini (jadwal ibadah, buletin Sabat, pengurus, renungan, pembangunan, atau lokasi).`;
       }
 
       // 2. Ayat / Firman utama di website
-      if (promptType === 'ayat' || query.includes('ayat') || query.includes('firman') || query.includes('matius')) {
-        const verse = cms?.hero?.verse || defaultCMSData.hero.verse;
-        return `📖 <strong>Ayat Utama Website:</strong><br><em>${escapeHtml(verse)}</em>`;
+      if (promptType === 'ayat' || query.includes('ayat') || query.includes('firman') || query.includes('matius') || query.includes('keluaran')) {
+        const heroVerse = cms?.hero?.verse || '';
+        const bulletinVerse = cms?.buletin?.verse ? `${cms.buletin.verse} (${cms.buletin.verseRef || ''})` : '';
+        return `📖 <strong>Ayat di Website ${escapeHtml(churchName)}:</strong><br>
+        • <em>${escapeHtml(heroVerse)}</em>
+        ${bulletinVerse ? `<br>• <strong>Ayat Buletin Sabat:</strong> <em>${escapeHtml(bulletinVerse)}</em>` : ''}`;
       }
 
       // 3. Jadwal Kebaktian
@@ -204,11 +275,11 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
           const list = jadwal
             .map((j) => `• <strong>${escapeHtml(j.name)}:</strong> ${escapeHtml(j.day)}, ${escapeHtml(j.time)} (${escapeHtml(j.location)})`)
             .join('<br>');
-          return `⛪ <strong>Jadwal Kebaktian ${escapeHtml(CHURCH_INFO.name)}:</strong><br>${list}`;
+          return `⛪ <strong>Jadwal Kebaktian ${escapeHtml(churchName)}:</strong><br>${list}`;
         }
       }
 
-      // 4. Buletin & Susunan Acara Sabat (termasuk pencarian petugas)
+      // 4. Buletin & Susunan Acara Sabat
       const programs = cms?.buletin?.programs || [];
       const matchedPrograms = words.length > 0
         ? programs.filter((p) =>
@@ -232,7 +303,7 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
         query.includes('mission') ||
         matchedPrograms.length > 0
       ) {
-        const b = cms?.buletin || defaultCMSData.buletin;
+        const b = cms?.buletin || {};
         const targetPrograms = matchedPrograms.length > 0 ? matchedPrograms : programs.slice(0, 6);
         const listHtml = targetPrograms
           .map((p) => `• <strong>${escapeHtml(p.name || p.title)}:</strong> ${escapeHtml(p.person || p.desc)}`)
@@ -243,7 +314,7 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
         <a href="BuletinAcara.html" style="color: #60a5fa; font-size: 13px; text-decoration: underline;">📄 Lihat Susunan Acara Lengkap</a>`;
       }
 
-      // 5. Majelis & Pengurus Jemaat (termasuk pencarian nama/jabatan)
+      // 5. Majelis & Pengurus Jemaat
       const pengurus = cms?.pengurus || [];
       const matchedPengurus = words.length > 0
         ? pengurus.filter((p) =>
@@ -264,13 +335,13 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
         matchedPengurus.length > 0
       ) {
         const list = (matchedPengurus.length > 0 ? matchedPengurus : pengurus)
-          .map((p) => `• <strong>${escapeHtml(p.name)}</strong> — ${escapeHtml(p.role)}`)
+          .map((p) => `• <strong>${escapeHtml(p.name)}</strong> — ${escapeHtml(p.role)}${p.desc ? `<br><span style="font-size:12px; color:#94a3b8;">${escapeHtml(p.desc)}</span>` : ''}`)
           .join('<br>');
-        return `👥 <strong>Majelis & Pengurus ${escapeHtml(CHURCH_INFO.name)}:</strong><br>${list}`;
+        return `👥 <strong>Majelis & Pengurus ${escapeHtml(churchName)}:</strong><br>${list}`;
       }
 
-      // 6. Artikel & Renungan (Renungan Pagi, Sekolah Sabat, Roh Nubuat)
-      const artikel = cms?.artikel || [];
+      // 6. Artikel & Renungan
+      const artikel = cms?.artikel || window.ARTICLES || [];
       const matchedArtikel = words.length > 0
         ? artikel.filter((a) =>
             words.some((w) =>
@@ -309,29 +380,29 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
         query.includes('dana') ||
         query.includes('rekening') ||
         query.includes('bank') ||
-        query.includes('bca') ||
         query.includes('transfer')
       ) {
-        const pem = cms?.pembangunan || defaultCMSData.pembangunan;
-        return `🏗️ <strong>${escapeHtml(pem.title)}</strong><br>
-        ${escapeHtml(pem.desc)}<br><br>
-        • <strong>Target Dana:</strong> ${escapeHtml(pem.targetDana)}<br>
-        • <strong>Terkumpul:</strong> ${escapeHtml(pem.terkumpulDana)}<br>
-        • <strong>Rekening:</strong> ${escapeHtml(pem.bankName)} — <strong>${escapeHtml(pem.bankAccount)}</strong> (a.n. ${escapeHtml(pem.bankOwner)})`;
+        const pem = cms?.pembangunan || {};
+        return `🏗️ <strong>${escapeHtml(pem.title || 'Program Pembangunan')}</strong><br>
+        ${escapeHtml(pem.desc || '')}<br><br>
+        • <strong>Target Dana:</strong> ${escapeHtml(pem.targetDana || '-')}<br>
+        • <strong>Terkumpul:</strong> ${escapeHtml(pem.terkumpulDana || '-')}<br>
+        • <strong>Rekening:</strong> ${escapeHtml(pem.bankName || '-')} — <strong>${escapeHtml(pem.bankAccount || '-')}</strong> (a.n. ${escapeHtml(pem.bankOwner || '-')})`;
       }
 
-      // 8. Galeri & Kegiatan Jemaat
-      if (query.includes('galeri') || query.includes('foto') || query.includes('kegiatan')) {
+      // 8. Galeri & Kegiatan Jemaat (termasuk Slider Kegiatan)
+      if (query.includes('galeri') || query.includes('foto') || query.includes('kegiatan') || query.includes('acara gereja')) {
         const galeri = cms?.galeri || [];
-        if (galeri.length > 0) {
-          const list = galeri
-            .map((g) => `• <strong>${escapeHtml(g.title)}</strong> (${escapeHtml(g.badge)} • ${escapeHtml(g.date)})`)
-            .join('<br>');
-          return `📸 <strong>Dokumentasi & Kegiatan Jemaat:</strong><br>${list}<br><br><a href="Kegiatan.html" style="color: #60a5fa; font-size: 13px; text-decoration: underline;">🖼️ Buka Halaman Kegiatan</a>`;
-        }
+        const sliderTitle = cms?.sliderSection?.title || 'Kegiatan Gereja';
+        const sliderItems = (cms?.slider || []).map((s) => `• ${escapeHtml(s.title)}`).join('<br>');
+        const galeriList = galeri
+          .map((g) => `• <strong>${escapeHtml(g.title)}</strong> (${escapeHtml(g.badge)} • ${escapeHtml(g.date)})`)
+          .join('<br>');
+
+        return `📸 <strong>${escapeHtml(sliderTitle)}:</strong><br>${sliderItems ? `${sliderItems}<br><br>` : ''}<strong>Galeri Kegiatan:</strong><br>${galeriList}<br><br><a href="Kegiatan.html" style="color: #60a5fa; font-size: 13px; text-decoration: underline;">🖼️ Buka Halaman Kegiatan</a>`;
       }
 
-      // 9. Lokasi & Kontak
+      // 9. Lokasi & Kontak (diambil langsung dari DOM website)
       if (
         promptType === 'lokasi' ||
         query.includes('lokasi') ||
@@ -343,9 +414,14 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
         query.includes('whatsapp') ||
         query.includes('maps')
       ) {
-        return `📍 <strong>Lokasi & Kontak ${escapeHtml(CHURCH_INFO.name)}:</strong><br>
-        ${escapeHtml(CHURCH_INFO.address)}<br><br>
-        📞 <strong>Telepon / WhatsApp:</strong> ${escapeHtml(CHURCH_INFO.phone)}`;
+        const addr = site.address || cms?.hero?.sub || '-';
+        const phone = site.phone || '-';
+        const mapsAnchor = site.mapsLink
+          ? `<br><br><a href="${escapeHtml(site.mapsLink)}" target="_blank" style="color:#60a5fa; font-size:13px; text-decoration:underline;">🗺️ Buka di Google Maps</a>`
+          : '';
+        return `📍 <strong>Lokasi & Kontak ${escapeHtml(churchName)}:</strong><br>
+        ${escapeHtml(addr)}<br><br>
+        📞 <strong>Telepon / WhatsApp:</strong> ${escapeHtml(phone)}${mapsAnchor}`;
       }
 
       // 10. Permohonan Doa
@@ -354,9 +430,16 @@ import { getCMSData, defaultCMSData } from './cms-store.js';
         Anda dapat mengirimkan pokok doa melalui formulir <strong>"Minta Didoakan"</strong> di bagian bawah (Footer) website ini agar dapat diterima dan didoakan oleh pengurus jemaat.`;
       }
 
-      // 11. Pertanyaan di luar konten website -> Tolak dengan sopan
+      // 11. Tentang Gereja (dari footer / hero website)
+      if (query.includes('tentang') || query.includes('profil') || query.includes('sejarah') || query.includes('gereja ini')) {
+        return `✝ <strong>${escapeHtml(churchName)}</strong><br>
+        ${escapeHtml(cms?.hero?.tag || '')} — ${escapeHtml(cms?.hero?.sub || '')}<br><br>
+        ${escapeHtml(site.tagline || '')}`;
+      }
+
+      // 12. Pertanyaan di luar konten website -> Tolak dengan sopan
       return `Maaf, saya tidak bisa membantumu untuk pertanyaan tersebut. 🙏<br><br>
-      Saya hanya dapat menjawab informasi yang tersedia di website <strong>${escapeHtml(CHURCH_INFO.name)}</strong>. Silakan pilih salah satu topik di bawah ini:
+      Saya hanya dapat menjawab informasi yang tersedia di website <strong>${escapeHtml(churchName)}</strong>. Silakan pilih salah satu topik di bawah ini:
       <div class="ai-chips">
         <button class="ai-chip" data-prompt="ayat">📖 Ayat Sabat</button>
         <button class="ai-chip" data-prompt="jadwal">⛪ Jadwal Ibadah</button>

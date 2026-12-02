@@ -97,6 +97,7 @@ export const defaultCMSData = {
   ],
   buletin: {
     heroImg: 'https://images.unsplash.com/photo-1438032005730-c779502df39b?q=80&w=1200',
+    sideImg: 'image2.jpeg',
     kicker: 'Buletin Kebaktian Sabat',
     title: 'Datanglah Dengan Hati Yang Menyembah',
     date: 'Sabat, 16 Mei 2026 - GMAHK Tanjung Barat',
@@ -512,6 +513,11 @@ export function renderCMSContent() {
   const bulletinHeroBg = document.querySelector('.bulletin-hero-bg');
   if (bulletinHeroBg && data.buletin.heroImg) {
     bulletinHeroBg.style.backgroundImage = `linear-gradient(120deg, rgba(10,22,40,0.88), rgba(10,22,40,0.48), rgba(123,30,46,0.5)), url("${data.buletin.heroImg}")`;
+  }
+
+  const programSide = document.querySelector('.program-side');
+  if (programSide && data.buletin.sideImg) {
+    programSide.style.backgroundImage = `linear-gradient(180deg, rgba(10,22,40,0.25), rgba(10,22,40,0.92)), url("${data.buletin.sideImg}")`;
   }
 
   const bulletinKicker = document.querySelector('.bulletin-kicker');
