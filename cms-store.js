@@ -106,16 +106,17 @@ export const defaultCMSData = {
     theme: 'Bertumbuh Dalam Firman',
     themeDesc: 'Kita berkumpul untuk belajar, melayani, dan menerima kekuatan baru dari Tuhan.',
     programs: [
-      { name: 'Follow The Bible', person: 'Bpk. Yuvandri - Kejadian 5:1-24' },
-      { name: 'Pemimpin Sekolah Sabat', person: 'Bpk. Jhonsong Limbong' },
-      { name: 'Ayat Inti dan Doa', person: 'Bpk. Surung Simanjuntak' },
-      { name: 'Bacaan Mission', person: 'Sdr. Gabby Limbong' },
-      { name: 'Penginjilan Perorangan', person: 'Ibu Simatupang' },
-      { name: 'Lagu Pujian', person: 'Orang Muda' },
-      { name: 'Pembangunan', person: 'Bpk. Tekjon Naibaho' },
-      { name: 'Pemimpin Acara Khotbah', person: 'Bpk. Jufari Raranta' },
-      { name: 'Doa Permohonan', person: 'Bpk. Michael Pola' },
-      { name: 'Lagu Pujian', person: 'Remidian Chorale' }
+      { name: 'Follow The Bible', person: 'Bpk. Yuvandri - Kejadian 5:1-24', verseText: 'Inilah daftar keturunan Adam. Pada waktu manusia itu diciptakan oleh Allah, dibuat-Nyalah dia menurut rupa Allah...' },
+      { name: 'Pemimpin Sekolah Sabat', person: 'Bpk. Jhonsong Limbong', verseText: '' },
+      { name: 'Ayat Inti dan Doa', person: 'Bpk. Surung Simanjuntak', verseText: '"Berbahagialah orang yang miskin di hadapan Allah, karena merekalah yang empunya Kerajaan Surga." — Matius 5:3' },
+      { name: 'Ayat Bersahutan', person: 'Pemimpin & Jemaat — Mazmur 23:1-6', verseText: 'Pemimpin: TUHAN adalah gembalaku, takkan kekurangan aku.\nJemaat: Ia membaringkan aku di padang yang berumput hijau, Ia membimbing aku ke air yang tenang.' },
+      { name: 'Bacaan Mission', person: 'Sdr. Gabby Limbong', verseText: '' },
+      { name: 'Penginjilan Perorangan', person: 'Ibu Simatupang', verseText: '' },
+      { name: 'Lagu Pujian', person: 'Orang Muda', verseText: '' },
+      { name: 'Pembangunan', person: 'Bpk. Tekjon Naibaho', verseText: '' },
+      { name: 'Pemimpin Acara Khotbah', person: 'Bpk. Jufari Raranta', verseText: '' },
+      { name: 'Doa Permohonan', person: 'Bpk. Michael Pola', verseText: '' },
+      { name: 'Lagu Pujian', person: 'Remidian Chorale', verseText: '' }
     ]
   },
   artikel: [
@@ -128,7 +129,11 @@ export const defaultCMSData = {
       category: 'Renungan Pagi',
       categorySlug: 'renungan-pagi',
       description: 'Renungan singkat tentang menyerahkan langkah pertama hari ini kepada Tuhan.',
-      content: 'Setiap pagi adalah kesempatan baru yang Tuhan berikan bagi kita. Saat kita terbangun dari tidur, langkah terbaik yang dapat kita ambil adalah berlutut dan menyerahkan seluruh rencana hari ini kepada Tuhan.\n\n### Mengapa Doa Pagi Begitu Penting?\n1. **Menyelaraskan Hati Dengan Kehendak Tuhan**: Doa pagi menolong pikiran kita tetap tenang menghadapi kesibukan.\n2. **Kekuatan Di Tengah Pergumulan**: Firman Tuhan berjanji bahwa rahmat-Nya selalu baru setiap pagi.\n\n> "Sebab firman-Mu adalah pelita bagi kakiku dan terang bagi jalanku." — Mazmur 119:105',
+      ayatInti: '"Hendaklah bangsa-bangsa mendapat kekuatan baru! Biarlah mereka datang mendekat, kemudian berbicara."',
+      ayatIntiRef: 'Yesaya 41:1',
+      verse: '"Sebab firman-Mu adalah pelita bagi kakiku dan terang bagi jalanku."',
+      verseRef: 'Mazmur 119:105',
+      content: 'Setiap pagi adalah kesempatan baru yang Tuhan berikan bagi kita. Saat kita terbangun dari tidur, langkah terbaik yang dapat kita ambil adalah berlutut dan menyerahkan seluruh rencana hari ini kepada Tuhan.\n\n### Mengapa Doa Pagi Begitu Penting?\n1. **Menyelaraskan Hati Dengan Kehendak Tuhan**: Doa pagi menolong pikiran kita tetap tenang menghadapi kesibukan.\n2. **Kekuatan Di Tengah Pergumulan**: Firman Tuhan berjanji bahwa rahmat-Nya selalu baru setiap pagi.',
       tags: ['doa', 'iman', 'pagi']
     },
     {
@@ -140,6 +145,8 @@ export const defaultCMSData = {
       category: 'Renungan Pagi',
       categorySlug: 'renungan-pagi',
       description: 'Belajar menjaga hati tetap teduh saat tanggung jawab mulai terasa penuh.',
+      verse: '"Damai sejahtera Kutinggalkan bagimu. Damai sejahtera-Ku Kuberikan kepadamu..."',
+      verseRef: 'Yohanes 14:27',
       content: 'Di tengah kesibukan kerja dan tuntutan hidup sehari-hari, sering kali kedamaian di hati kita terganggu. Namun Alkitab mengajarkan agar kita tetap tenang dan percaya pada tuntunan Tuhan.\n\n## Menjaga Kedamaian Hati\n- Berdoa sejenak di sela aktivitas.\n- Mengingat kasih dan penyertaan Tuhan sepanjang hari.',
       tags: ['damai', 'doa', 'pengharapan']
     },
@@ -152,6 +159,8 @@ export const defaultCMSData = {
       category: 'Sekolah Sabat',
       categorySlug: 'sekolah-sabat',
       description: 'Mengapa diskusi Sekolah Sabat menolong jemaat bertumbuh bersama dalam firman.',
+      verse: '"Segala tulisan yang diilhamkan Allah memang bermanfaat untuk mengajar, untuk menyatakan kesalahan, untuk memperbaiki kelakuan..."',
+      verseRef: '2 Timotius 3:16',
       content: 'Diskusi Sekolah Sabat bukan sekadar membaca pelajaran minggu ini, melainkan wadah persekutuan untuk saling menguatkan iman.',
       tags: ['alkitab', 'diskusi', 'kelas']
     },
@@ -164,6 +173,8 @@ export const defaultCMSData = {
       category: 'Sekolah Sabat',
       categorySlug: 'sekolah-sabat',
       description: 'Sikap sederhana yang membuat pelajaran Alkitab menjadi lebih hidup dan praktis.',
+      verse: '"Tetapi apabila Ia datang, yaitu Roh Kebenaran, Ia akan memimpin kamu ke dalam seluruh kebenaran..."',
+      verseRef: 'Yohanes 16:13',
       content: 'Ketika kita membuka Alkitab dengan kerendahan hati, Roh Kudus akan membimbing kita memahami kebenaran firman Tuhan.',
       tags: ['alkitab', 'belajar', 'sabat']
     },
@@ -176,6 +187,8 @@ export const defaultCMSData = {
       category: 'Roh Nubuat',
       categorySlug: 'roh-nubuat',
       description: 'Mengenal peran tulisan Roh Nubuat dalam membimbing kehidupan rohani sehari-hari.',
+      verse: '"Percayalah kepada TUHAN, Allahmu, dan kamu akan tetap teguh! Percayalah kepada nabi-nabi-Nya, dan kamu akan berhasil!"',
+      verseRef: '2 Tawarikh 20:20',
       content: 'Tulisan Roh Nubuat memberikan nasihat praktis yang menuntun jemaat Advent untuk hidup setia dan bersiap menyambut kedatangan Tuhan.',
       tags: ['roh nubuat', 'kesetiaan', 'pelayanan']
     },
@@ -188,6 +201,8 @@ export const defaultCMSData = {
       category: 'Roh Nubuat',
       categorySlug: 'roh-nubuat',
       description: 'Cara membaca nasihat rohani agar menuntun kepada pertumbuhan, bukan sekadar pengetahuan.',
+      verse: '"Tetapi bertumbuhlah dalam kasih karunia dan dalam pengenalan akan Tuhan dan Juruselamat kita, Yesus Kristus."',
+      verseRef: '2 Petrus 3:18',
       content: 'Membaca nasihat rohani dengan kasih membuat hati kita lembut dan siap diajar untuk mengalami pertumbuhan rohani sejati.',
       tags: ['nasihat', 'kasih', 'pertumbuhan']
     }
@@ -544,17 +559,37 @@ export function renderCMSContent() {
   const themeDesc = document.querySelector('.program-side p');
   if (themeDesc && data.buletin.themeDesc) themeDesc.textContent = data.buletin.themeDesc;
 
+  const escapeHtml = (str = '') => String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+
   const programList = document.querySelector('.program-list');
   if (programList && data.buletin.programs && data.buletin.programs.length > 0) {
-    programList.innerHTML = data.buletin.programs.map((item, index) => `
+    programList.innerHTML = data.buletin.programs.map((item, index) => {
+      const itemName = item.name || item.title || '';
+      const isPengkhotbah = /pengkhotbah/i.test(itemName);
+      const verseContent = (item.verseText || item.detail || '').trim();
+      return `
       <li>
         <span class="program-number">${String(index + 1).padStart(2, '0')}</span>
         <div>
-          <strong>${item.name || item.title || ''}</strong>
-          <p>${item.person || item.desc || ''}</p>
+          <strong>${escapeHtml(itemName)}</strong>
+          <p>${escapeHtml(item.person || item.desc || '')}</p>
+          ${verseContent ? (isPengkhotbah ? `
+            <div class="program-sermon-title">🎙️ Judul Khotbah: <span>${escapeHtml(verseContent)}</span></div>
+          ` : `
+            <details class="program-verse-dropdown">
+              <summary>📖 Baca Isi Ayat <span class="program-verse-chevron">▾</span></summary>
+              <div class="program-verse-body">${escapeHtml(verseContent)}</div>
+            </details>
+          `) : ''}
         </div>
       </li>
-    `).join('');
+    `;
+    }).join('');
   }
 
   // 7. Render Articles (Homepage & Category & Detail Pages)

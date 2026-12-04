@@ -8,6 +8,7 @@ function getSigningSecret() {
 export function signAdminToken(username) {
   const payload = Buffer.from(
     JSON.stringify({
+      role: 'admin',
       u: username,
       exp: Date.now() + 24 * 60 * 60 * 1000 // 24 jam
     })
@@ -19,7 +20,23 @@ export function signAdminToken(username) {
   return `${payload}.${sig}`;
 }
 
-export function verifyAdminToken(req) {
+export function signVoterToken(voterId, username) {
+  const payload = Buffer.from(
+    JSON.stringify({
+      role: 'voter',
+      vid: voterId,
+      u: username,
+      exp: Date.now() + 12 * 60 * 60 * 1000 // 12 jam
+    })
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(payload)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function decodeAndVerifyToken(req) {
   const auth = req.headers?.authorization || req.headers?.Authorization || '';
   const match = String(auth).match(/^Bearer\s+(.+)$/i);
   if (!match) return null;
@@ -46,6 +63,19 @@ export function verifyAdminToken(req) {
   } catch {
     return null;
   }
+}
+
+export function verifyAdminToken(req) {
+  const parsed = decodeAndVerifyToken(req);
+  if (!parsed) return null;
+  if (parsed.role && parsed.role !== 'admin') return null;
+  return parsed;
+}
+
+export function verifyVoterToken(req) {
+  const parsed = decodeAndVerifyToken(req);
+  if (!parsed || parsed.role !== 'voter' || !parsed.vid) return null;
+  return parsed;
 }
 
 export function getSupabaseAdmin() {

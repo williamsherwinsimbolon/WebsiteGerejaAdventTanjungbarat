@@ -1,6 +1,9 @@
 {
   "rewrites": [
-    { "source": "/admin", "destination": "/admin.html" }
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/cms", "destination": "/admin.html" },
+    { "source": "/vouter", "destination": "/vouter.html" },
+    { "source": "/vouter/", "destination": "/vouter.html" }
   ],
   "headers": [
     {

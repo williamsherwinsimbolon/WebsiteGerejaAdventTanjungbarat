@@ -7,11 +7,17 @@
 
   const getArticlesList = () => [...(window.ARTICLES || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
 
-  const formatDate = (date) => new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  }).format(new Date(date));
+  const formatDate = (date, dateLabel = '') => {
+    if (dateLabel && String(dateLabel).trim()) return String(dateLabel).trim();
+    if (!date) return '';
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return String(date);
+    return new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(parsed);
+  };
 
   const escapeHtml = (text = '') => text
     .replaceAll('&', '&amp;')
@@ -37,7 +43,7 @@
         <p class="artikel-excerpt">${article.description}</p>
         <div class="artikel-meta">
           <span class="artikel-author">${article.author}</span>
-          <span class="artikel-date">${formatDate(article.date)}</span>
+          <span class="artikel-date">${formatDate(article.date, article.dateLabel)}</span>
         </div>
       </div>
     </a>
@@ -95,7 +101,8 @@
       } else if (trimmed.startsWith('# ')) {
         html.push(`<h1>${inlineFormat(trimmed.slice(2))}</h1>`);
       } else if (trimmed.startsWith('> ')) {
-        html.push(`<blockquote>${inlineFormat(trimmed.slice(2))}</blockquote>`);
+        // Lewati kutipan ayat inline agar tidak ganda dengan section Bacaan Alkitab Hari Ini
+        return;
       } else {
         html.push(`<p>${inlineFormat(trimmed)}</p>`);
       }
@@ -144,12 +151,52 @@
     if (authorEl) authorEl.textContent = article.author;
 
     const dateEl = document.getElementById('article-date');
-    if (dateEl) dateEl.textContent = formatDate(article.date);
+    if (dateEl) dateEl.textContent = formatDate(article.date, article.dateLabel);
 
     const imgEl = document.getElementById('article-image');
     if (imgEl) {
       imgEl.src = article.thumbnail;
       imgEl.alt = article.title;
+    }
+
+    const intiSection = document.getElementById('article-inti-section');
+    const intiTextEl = document.getElementById('article-inti-text');
+    const intiRefEl = document.getElementById('article-inti-ref');
+    if (intiSection && intiTextEl && intiRefEl) {
+      if (article.ayatInti && String(article.ayatInti).trim()) {
+        intiTextEl.textContent = article.ayatInti;
+        intiRefEl.textContent = article.ayatIntiRef || '';
+        intiRefEl.style.display = article.ayatIntiRef ? 'inline-block' : 'none';
+        intiSection.style.display = 'block';
+      } else {
+        intiSection.style.display = 'none';
+      }
+    }
+
+    const verseSection = document.getElementById('article-verse-section');
+    const verseKickerEl = document.getElementById('article-verse-kicker');
+    const verseTextEl = document.getElementById('article-verse-text');
+    const verseRefEl = document.getElementById('article-verse-ref');
+    if (verseSection && verseTextEl && verseRefEl) {
+      let verseText = article.verse || '';
+      let verseRef = article.verseRef || '';
+      const verseLabel = article.verseLabel || '📖 Bacaan Alkitab Hari Ini';
+      if (!verseText) {
+        try {
+          const rawCms = localStorage.getItem('gmahk_cms_data_v1');
+          const cmsObj = rawCms ? JSON.parse(rawCms) : null;
+          if (cmsObj?.hero?.verse) verseText = cmsObj.hero.verse;
+        } catch {}
+      }
+      if (verseText) {
+        if (verseKickerEl) verseKickerEl.textContent = verseLabel;
+        verseTextEl.textContent = verseText;
+        verseRefEl.textContent = verseRef;
+        verseRefEl.style.display = verseRef ? 'inline-block' : 'none';
+        verseSection.style.display = 'block';
+      } else {
+        verseSection.style.display = 'none';
+      }
     }
 
     if (article.content) {

@@ -17,6 +17,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         admin: resolve(__dirname, 'admin.html'),
+        vouter: resolve(__dirname, 'vouter.html'),
         kegiatan: resolve(__dirname, 'Kegiatan.html'),
         buletin: resolve(__dirname, 'BuletinAcara.html'),
         artikelDetail: resolve(__dirname, 'artikel-detail.html'),

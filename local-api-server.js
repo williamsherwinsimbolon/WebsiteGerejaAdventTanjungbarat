@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { defaultCMSData } from './cms-store.js';
 import { signAdminToken, verifyAdminToken } from './api/_auth.js';
+import votingHandler from './api/voting.js';
 
 function loadLocalEnv() {
   try {
@@ -79,9 +80,13 @@ export function localApiPlugin() {
     name: 'local-church-api-server',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        // Rewrite /admin to /admin.html
-        if (req.url === '/admin' || req.url === '/admin/') {
+        // Rewrite /admin, /cms, and /vouter to their HTML files
+        if (req.url === '/admin' || req.url === '/admin/' || req.url === '/cms' || req.url === '/cms/') {
           req.url = '/admin.html';
+          return next();
+        }
+        if (req.url === '/vouter' || req.url === '/vouter/') {
+          req.url = '/vouter.html';
           return next();
         }
 
@@ -106,6 +111,30 @@ export function localApiPlugin() {
         ensureDirs();
 
         try {
+          // Voting API (/api/voting) -> delegasi langsung ke api/voting.js
+          if (pathname === '/api/voting') {
+            if (req.method === 'POST') {
+              req.body = await readBody(req);
+            }
+            const wrappedRes = {
+              status(code) {
+                res.statusCode = code;
+                return this;
+              },
+              setHeader(k, v) {
+                res.setHeader(k, v);
+              },
+              json(data) {
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify(data));
+              },
+              end(data) {
+                res.end(data);
+              }
+            };
+            return await votingHandler(req, wrappedRes);
+          }
+
           // 0. Admin Login (/api/admin-login)
           if (pathname === '/api/admin-login') {
             if (req.method === 'GET') {

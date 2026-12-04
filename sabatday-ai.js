@@ -245,175 +245,77 @@ import { getCMSData, syncFromBackend } from './cms-store.js';
       const churchName = site.name || `${cms?.hero?.title || ''} ${cms?.hero?.titleSpan || ''}`.trim();
       const words = tokenize(query);
 
-      // 1. Sapaan ringan
-      if (!promptType && /^(halo|hai|hi|hello|shalom|selamat pagi|selamat siang|selamat sore|selamat malam|selamat sabat|terima kasih|makasih|thanks)[!.\s]*$/i.test(query.trim())) {
-        return `Shalom! 👋 Saya <strong>Sabatday AI</strong>.<br>Silakan tanyakan informasi seputar <strong>${escapeHtml(churchName)}</strong> yang ada di website ini (jadwal ibadah, buletin Sabat, pengurus, renungan, pembangunan, atau lokasi).`;
-      }
-
-      // 2. Ayat / Firman utama di website
-      if (promptType === 'ayat' || query.includes('ayat') || query.includes('firman') || query.includes('matius') || query.includes('keluaran')) {
+      const replyAyat = () => {
         const heroVerse = cms?.hero?.verse || '';
         const bulletinVerse = cms?.buletin?.verse ? `${cms.buletin.verse} (${cms.buletin.verseRef || ''})` : '';
         return `📖 <strong>Ayat di Website ${escapeHtml(churchName)}:</strong><br>
         • <em>${escapeHtml(heroVerse)}</em>
         ${bulletinVerse ? `<br>• <strong>Ayat Buletin Sabat:</strong> <em>${escapeHtml(bulletinVerse)}</em>` : ''}`;
-      }
+      };
 
-      // 3. Jadwal Kebaktian
-      if (
-        promptType === 'jadwal' ||
-        query.includes('jadwal') ||
-        query.includes('kebaktian') ||
-        query.includes('ibadah') ||
-        query.includes('vesper') ||
-        query.includes('rabu') ||
-        query.includes('jumat') ||
-        query.includes('jam berapa')
-      ) {
+      const replyJadwal = (matched = []) => {
         const jadwal = cms?.jadwal || [];
-        if (jadwal.length > 0) {
-          const list = jadwal
-            .map((j) => `• <strong>${escapeHtml(j.name)}:</strong> ${escapeHtml(j.day)}, ${escapeHtml(j.time)} (${escapeHtml(j.location)})`)
-            .join('<br>');
-          return `⛪ <strong>Jadwal Kebaktian ${escapeHtml(churchName)}:</strong><br>${list}`;
-        }
-      }
+        const target = matched.length > 0 ? matched : jadwal;
+        const list = target
+          .map((j) => `• <strong>${escapeHtml(j.name)}:</strong> ${escapeHtml(j.day)}, ${escapeHtml(j.time)} (${escapeHtml(j.location)})${j.theme ? `<br><span style="font-size:12px; color:#94a3b8;">Tema: ${escapeHtml(j.theme)}</span>` : ''}`)
+          .join('<br>');
+        return `⛪ <strong>Jadwal Kebaktian ${escapeHtml(churchName)}:</strong><br>${list || 'Belum ada jadwal tersedia.'}`;
+      };
 
-      // 4. Buletin & Susunan Acara Sabat
-      const programs = cms?.buletin?.programs || [];
-      const matchedPrograms = words.length > 0
-        ? programs.filter((p) =>
-            words.some((w) =>
-              (p.name || p.title || '').toLowerCase().includes(w) ||
-              (p.person || p.desc || '').toLowerCase().includes(w)
-            )
-          )
-        : [];
-
-      if (
-        promptType === 'lagu' ||
-        query.includes('buletin') ||
-        query.includes('susunan acara') ||
-        query.includes('acara') ||
-        query.includes('lagu') ||
-        query.includes('pujian') ||
-        query.includes('petugas') ||
-        query.includes('khotbah') ||
-        query.includes('follow the bible') ||
-        query.includes('mission') ||
-        matchedPrograms.length > 0
-      ) {
+      const replyBuletin = (matched = []) => {
+        const programs = cms?.buletin?.programs || [];
         const b = cms?.buletin || {};
-        const targetPrograms = matchedPrograms.length > 0 ? matchedPrograms : programs.slice(0, 6);
+        const targetPrograms = matched.length > 0 ? matched : programs;
         const listHtml = targetPrograms
-          .map((p) => `• <strong>${escapeHtml(p.name || p.title)}:</strong> ${escapeHtml(p.person || p.desc)}`)
+          .map((p) => {
+            const verseText = (p.verseText || p.detail || '').trim();
+            return `• <strong>${escapeHtml(p.name || p.title)}:</strong> ${escapeHtml(p.person || p.desc)}${verseText ? `<div style="margin:6px 0 8px; padding:8px 10px; border-left:2px solid #c9a84c; background:rgba(255,255,255,0.06); border-radius:6px; font-size:12.5px; white-space:pre-line; color:#e2e8f0;">${escapeHtml(verseText)}</div>` : ''}`;
+          })
           .join('<br>');
         return `📋 <strong>${escapeHtml(b.title || 'Buletin Kebaktian Sabat')}</strong><br>
         <span style="font-size:12px; color:#94a3b8;">${escapeHtml(b.date || '')} • Tema: <em>${escapeHtml(b.theme || '')}</em></span><br><br>
-        ${listHtml}<br><br>
+        ${listHtml || 'Belum ada susunan acara.'}<br><br>
         <a href="BuletinAcara.html" style="color: #60a5fa; font-size: 13px; text-decoration: underline;">📄 Lihat Susunan Acara Lengkap</a>`;
-      }
+      };
 
-      // 5. Majelis & Pengurus Jemaat
-      const pengurus = cms?.pengurus || [];
-      const matchedPengurus = words.length > 0
-        ? pengurus.filter((p) =>
-            words.some((w) =>
-              (p.name || '').toLowerCase().includes(w) ||
-              (p.role || '').toLowerCase().includes(w)
-            )
-          )
-        : [];
-
-      if (
-        promptType === 'pengurus' ||
-        query.includes('pengurus') ||
-        query.includes('majelis') ||
-        query.includes('pendeta') ||
-        query.includes('ketua jemaat') ||
-        query.includes('pelayan') ||
-        matchedPengurus.length > 0
-      ) {
-        const list = (matchedPengurus.length > 0 ? matchedPengurus : pengurus)
+      const replyPengurus = (matched = []) => {
+        const pengurus = cms?.pengurus || [];
+        const list = (matched.length > 0 ? matched : pengurus)
           .map((p) => `• <strong>${escapeHtml(p.name)}</strong> — ${escapeHtml(p.role)}${p.desc ? `<br><span style="font-size:12px; color:#94a3b8;">${escapeHtml(p.desc)}</span>` : ''}`)
           .join('<br>');
         return `👥 <strong>Majelis & Pengurus ${escapeHtml(churchName)}:</strong><br>${list}`;
-      }
+      };
 
-      // 6. Artikel & Renungan
-      const artikel = cms?.artikel || window.ARTICLES || [];
-      const matchedArtikel = words.length > 0
-        ? artikel.filter((a) =>
-            words.some((w) =>
-              (a.title || '').toLowerCase().includes(w) ||
-              (a.category || '').toLowerCase().includes(w) ||
-              (a.description || '').toLowerCase().includes(w) ||
-              (a.content || '').toLowerCase().includes(w)
-            )
-          )
-        : [];
+      const replyArtikel = (matched = []) => {
+        const artikel = cms?.artikel || window.ARTICLES || [];
+        const items = (matched.length > 0 ? matched : artikel).slice(0, 3);
+        if (items.length === 0) return null;
+        const cards = items
+          .map((a) => `• <strong>${escapeHtml(a.title)}</strong> <em>(${escapeHtml(a.category)})</em><br><span style="font-size:12px; color:#cbd5e1;">${escapeHtml(a.description)}</span><br><a href="artikel-detail.html?slug=${encodeURIComponent(a.slug)}" style="color:#60a5fa; font-size:12px; text-decoration:underline;">📖 Baca selengkapnya</a>`)
+          .join('<br><br>');
+        return `📜 <strong>Artikel & Renungan di Website:</strong><br><br>${cards}`;
+      };
 
-      if (
-        promptType === 'renungan' ||
-        query.includes('renungan') ||
-        query.includes('artikel') ||
-        query.includes('roh nubuat') ||
-        query.includes('sekolah sabat') ||
-        matchedArtikel.length > 0
-      ) {
-        const items = (matchedArtikel.length > 0 ? matchedArtikel : artikel).slice(0, 3);
-        if (items.length > 0) {
-          const cards = items
-            .map((a) => `• <strong>${escapeHtml(a.title)}</strong> <em>(${escapeHtml(a.category)})</em><br><span style="font-size:12px; color:#cbd5e1;">${escapeHtml(a.description)}</span><br><a href="artikel-detail.html?slug=${encodeURIComponent(a.slug)}" style="color:#60a5fa; font-size:12px; text-decoration:underline;">📖 Baca selengkapnya</a>`)
-            .join('<br><br>');
-          return `📜 <strong>Artikel & Renungan di Website:</strong><br><br>${cards}`;
-        }
-      }
-
-      // 7. Pembangunan & Donasi
-      if (
-        promptType === 'pembangunan' ||
-        query.includes('pembangunan') ||
-        query.includes('renovasi') ||
-        query.includes('lift') ||
-        query.includes('donasi') ||
-        query.includes('dana') ||
-        query.includes('rekening') ||
-        query.includes('bank') ||
-        query.includes('transfer')
-      ) {
+      const replyPembangunan = () => {
         const pem = cms?.pembangunan || {};
         return `🏗️ <strong>${escapeHtml(pem.title || 'Program Pembangunan')}</strong><br>
         ${escapeHtml(pem.desc || '')}<br><br>
         • <strong>Target Dana:</strong> ${escapeHtml(pem.targetDana || '-')}<br>
         • <strong>Terkumpul:</strong> ${escapeHtml(pem.terkumpulDana || '-')}<br>
         • <strong>Rekening:</strong> ${escapeHtml(pem.bankName || '-')} — <strong>${escapeHtml(pem.bankAccount || '-')}</strong> (a.n. ${escapeHtml(pem.bankOwner || '-')})`;
-      }
+      };
 
-      // 8. Galeri & Kegiatan Jemaat (termasuk Slider Kegiatan)
-      if (query.includes('galeri') || query.includes('foto') || query.includes('kegiatan') || query.includes('acara gereja')) {
+      const replyGaleri = () => {
         const galeri = cms?.galeri || [];
         const sliderTitle = cms?.sliderSection?.title || 'Kegiatan Gereja';
         const sliderItems = (cms?.slider || []).map((s) => `• ${escapeHtml(s.title)}`).join('<br>');
         const galeriList = galeri
           .map((g) => `• <strong>${escapeHtml(g.title)}</strong> (${escapeHtml(g.badge)} • ${escapeHtml(g.date)})`)
           .join('<br>');
-
         return `📸 <strong>${escapeHtml(sliderTitle)}:</strong><br>${sliderItems ? `${sliderItems}<br><br>` : ''}<strong>Galeri Kegiatan:</strong><br>${galeriList}<br><br><a href="Kegiatan.html" style="color: #60a5fa; font-size: 13px; text-decoration: underline;">🖼️ Buka Halaman Kegiatan</a>`;
-      }
+      };
 
-      // 9. Lokasi & Kontak (diambil langsung dari DOM website)
-      if (
-        promptType === 'lokasi' ||
-        query.includes('lokasi') ||
-        query.includes('alamat') ||
-        query.includes('dimana') ||
-        query.includes('di mana') ||
-        query.includes('kontak') ||
-        query.includes('telepon') ||
-        query.includes('whatsapp') ||
-        query.includes('maps')
-      ) {
+      const replyLokasi = () => {
         const addr = site.address || cms?.hero?.sub || '-';
         const phone = site.phone || '-';
         const mapsAnchor = site.mapsLink
@@ -422,22 +324,114 @@ import { getCMSData, syncFromBackend } from './cms-store.js';
         return `📍 <strong>Lokasi & Kontak ${escapeHtml(churchName)}:</strong><br>
         ${escapeHtml(addr)}<br><br>
         📞 <strong>Telepon / WhatsApp:</strong> ${escapeHtml(phone)}${mapsAnchor}`;
+      };
+
+      // A. Jika user klik tombol chip, langsung arahkan tepat ke topik tersebut
+      if (promptType) {
+        if (promptType === 'ayat') return replyAyat();
+        if (promptType === 'jadwal') return replyJadwal();
+        if (promptType === 'lagu') return replyBuletin();
+        if (promptType === 'pengurus') return replyPengurus();
+        if (promptType === 'renungan') return replyArtikel() || 'Belum ada artikel tersedia.';
+        if (promptType === 'pembangunan') return replyPembangunan();
+        if (promptType === 'lokasi') return replyLokasi();
       }
 
-      // 10. Permohonan Doa
-      if (query.includes('doa') || query.includes('didoakan')) {
+      // B. Sapaan ringan
+      if (/^(halo|hai|hi|hello|shalom|selamat pagi|selamat siang|selamat sore|selamat malam|selamat sabat|terima kasih|makasih|thanks)[!.\s]*$/i.test(query.trim())) {
+        return `Shalom! 👋 Saya <strong>Sabatday AI</strong>.<br>Silakan tanyakan informasi seputar <strong>${escapeHtml(churchName)}</strong> yang ada di website ini (jadwal ibadah, buletin Sabat, pengurus, renungan, pembangunan, atau lokasi).`;
+      }
+
+      // C. Deteksi intent spesifik terlebih dahulu (sebelum pencarian isi artikel)
+      if (query.includes('lokasi') || query.includes('alamat') || query.includes('dimana') || query.includes('di mana') || query.includes('kontak') || query.includes('telepon') || query.includes('whatsapp') || query.includes('maps')) {
+        return replyLokasi();
+      }
+
+      if (query.includes('minta doa') || query.includes('didoakan') || /\bdoa\b/.test(query)) {
         return `🙏 <strong>Permohonan Doa:</strong><br>
         Anda dapat mengirimkan pokok doa melalui formulir <strong>"Minta Didoakan"</strong> di bagian bawah (Footer) website ini agar dapat diterima dan didoakan oleh pengurus jemaat.`;
       }
 
-      // 11. Tentang Gereja (dari footer / hero website)
-      if (query.includes('tentang') || query.includes('profil') || query.includes('sejarah') || query.includes('gereja ini')) {
+      if (query.includes('jadwal') || query.includes('kebaktian') || query.includes('ibadah') || query.includes('vesper') || query.includes('rabu') || query.includes('jumat') || query.includes('jam berapa')) {
+        const jadwal = cms?.jadwal || [];
+        const matchedJadwal = words.length > 0
+          ? jadwal.filter((j) => words.some((w) => (j.name || '').toLowerCase().includes(w) || (j.day || '').toLowerCase().includes(w)))
+          : [];
+        return replyJadwal(matchedJadwal);
+      }
+
+      if (query.includes('pembangunan') || query.includes('renovasi') || query.includes('lift') || query.includes('donasi') || query.includes('dana') || query.includes('rekening') || query.includes('bank') || query.includes('transfer')) {
+        return replyPembangunan();
+      }
+
+      if (query.includes('pengurus') || query.includes('majelis') || query.includes('pendeta') || query.includes('ketua jemaat') || query.includes('pelayan')) {
+        const pengurus = cms?.pengurus || [];
+        const matchedPeng = words.length > 0
+          ? pengurus.filter((p) => words.some((w) => (p.name || '').toLowerCase().includes(w) || (p.role || '').toLowerCase().includes(w)))
+          : [];
+        return replyPengurus(matchedPeng);
+      }
+
+      if (query.includes('buletin') || query.includes('susunan acara') || query.includes('acara') || query.includes('lagu') || query.includes('pujian') || query.includes('petugas') || query.includes('khotbah') || query.includes('pengkhotbah') || query.includes('follow the bible') || query.includes('ayat inti') || query.includes('ayat bersahutan') || query.includes('bersahutan') || query.includes('mission')) {
+        const programs = cms?.buletin?.programs || [];
+        const matchedProg = words.length > 0
+          ? programs.filter((p) =>
+              words.some((w) =>
+                (p.name || p.title || '').toLowerCase().includes(w) ||
+                (p.person || p.desc || '').toLowerCase().includes(w) ||
+                (p.verseText || p.detail || '').toLowerCase().includes(w)
+              )
+            )
+          : [];
+        return replyBuletin(matchedProg);
+      }
+
+      if (query.includes('ayat') || query.includes('firman') || query.includes('matius') || query.includes('keluaran')) {
+        return replyAyat();
+      }
+
+      if (query.includes('galeri') || query.includes('foto') || query.includes('kegiatan') || query.includes('acara gereja')) {
+        return replyGaleri();
+      }
+
+      if (query.includes('tentang') || query.includes('profil') || query.includes('gereja ini')) {
         return `✝ <strong>${escapeHtml(churchName)}</strong><br>
         ${escapeHtml(cms?.hero?.tag || '')} — ${escapeHtml(cms?.hero?.sub || '')}<br><br>
         ${escapeHtml(site.tagline || '')}`;
       }
 
-      // 12. Pertanyaan di luar konten website -> Tolak dengan sopan
+      if (query.includes('renungan') || query.includes('artikel') || query.includes('roh nubuat') || query.includes('sekolah sabat')) {
+        return replyArtikel() || 'Belum ada artikel tersedia.';
+      }
+
+      // D. Pencarian fuzzy ke nama pengurus, petugas buletin, dan isi artikel
+      const pengurus = cms?.pengurus || [];
+      const matchedPengurus = words.length > 0
+        ? pengurus.filter((p) => words.some((w) => (p.name || '').toLowerCase().includes(w) || (p.role || '').toLowerCase().includes(w)))
+        : [];
+      if (matchedPengurus.length > 0) return replyPengurus(matchedPengurus);
+
+      const programs = cms?.buletin?.programs || [];
+      const matchedPrograms = words.length > 0
+        ? programs.filter((p) => words.some((w) => (p.name || p.title || '').toLowerCase().includes(w) || (p.person || p.desc || '').toLowerCase().includes(w)))
+        : [];
+      if (matchedPrograms.length > 0) return replyBuletin(matchedPrograms);
+
+      const artikel = cms?.artikel || window.ARTICLES || [];
+      const matchedArtikel = words.length > 0
+        ? artikel.filter((a) =>
+            words.some((w) =>
+              (a.title || '').toLowerCase().includes(w) ||
+              (a.category || '').toLowerCase().includes(w) ||
+              (a.description || '').toLowerCase().includes(w) ||
+              (a.ayatInti || '').toLowerCase().includes(w) ||
+              (a.content || '').toLowerCase().includes(w)
+            )
+          )
+        : [];
+      if (matchedArtikel.length > 0) return replyArtikel(matchedArtikel);
+
+      // E. Pertanyaan di luar konten website -> Tolak dengan sopan
       return `Maaf, saya tidak bisa membantumu untuk pertanyaan tersebut. 🙏<br><br>
       Saya hanya dapat menjawab informasi yang tersedia di website <strong>${escapeHtml(churchName)}</strong>. Silakan pilih salah satu topik di bawah ini:
       <div class="ai-chips">

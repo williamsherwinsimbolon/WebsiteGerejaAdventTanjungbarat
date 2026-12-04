@@ -322,6 +322,7 @@
           <li><button class="admin-tab-btn" data-tab="tab-buletin">📋 Buletin Kebaktian</button></li>
           <li><button class="admin-tab-btn" data-tab="tab-artikel">📰 Artikel & Renungan</button></li>
           <li><button class="admin-tab-btn" data-tab="tab-pembangunan">🏗️ Pembangunan</button></li>
+          <li><button class="admin-tab-btn" data-tab="tab-voting">🗳️ Pemilihan Jemaat</button></li>
           <li><button class="admin-tab-btn" data-tab="tab-doa">🙏 Permohonan Doa <span id="doa-count-badge" style="background:#ef4444; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px; margin-left:auto;">0</span></button></li>
           <li><button class="admin-tab-btn" data-tab="tab-settings">💾 Backup & Akun</button></li>
         </ul>
@@ -539,6 +540,93 @@
           </div>
         </section>
 
+        <!-- TAB: PEMILIHAN / VOTING -->
+        <section id="tab-voting" class="tab-pane" style="display:none;">
+          <!-- Card 1: Rekap Hasil Suara -->
+          <div class="admin-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+              <div>
+                <h2 class="admin-card-title" style="margin-bottom: 4px;">📊 Rekap Hasil Pemilihan Pegawai Jemaat</h2>
+                <div id="voting-summary-stats" style="font-size: 14px; color: #34d399; font-weight: 600;">Memuat data pemilihan...</div>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a href="/vouter" target="_blank" class="btn-admin btn-admin-outline">🔗 Buka Halaman /vouter</a>
+                <button onclick="loadVotingData()" class="btn-admin btn-admin-primary">🔄 Refresh Hasil</button>
+                <button onclick="saveVotingData()" class="btn-admin btn-admin-success">💾 Simpan Data Pemilihan</button>
+                <button onclick="resetAllVotes()" class="btn-admin btn-admin-danger">⚠️ Reset Semua Suara</button>
+              </div>
+            </div>
+            <div id="voting-results-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px;"></div>
+          </div>
+
+          <!-- Card 2: Pengaturan Umum Pemilihan -->
+          <div class="admin-card">
+            <h2 class="admin-card-title">⚙️ Pengaturan Pemilihan</h2>
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px;">
+              <div class="form-group">
+                <label class="form-label">Judul Pemilihan</label>
+                <input type="text" id="voting-title" class="form-input" onchange="votingData.title = this.value">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Status Bilik Suara (/vouter)</label>
+                <select id="voting-isOpen" class="form-input" onchange="votingData.isOpen = (this.value === 'true')">
+                  <option value="true">🟢 Dibuka (Aktif)</option>
+                  <option value="false">🔴 Ditutup</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Sub-judul</label>
+              <input type="text" id="voting-subtitle" class="form-input" onchange="votingData.subtitle = this.value">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Ayat Pedoman Pemilihan</label>
+              <textarea id="voting-verse" class="form-textarea" onchange="votingData.verse = this.value"></textarea>
+            </div>
+          </div>
+
+          <!-- Card 3: Registrasi 30 Pemilih -->
+          <div class="admin-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+              <div>
+                <h2 class="admin-card-title" style="margin-bottom: 4px;">👥 Daftar Akses Pemilih (<span id="voter-quota-badge">0 / 30</span>)</h2>
+                <p style="color: #94a3b8; font-size: 13px; margin: 0;">Dibatasi maksimal 30 pemilih. Setiap pemilih login menggunakan Username &amp; Password di <code>/vouter</code>.</p>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button onclick="generate30Voters()" class="btn-admin btn-admin-primary">⚡ Generate Otomatis (s.d. 30)</button>
+                <button onclick="exportVotersCSV()" class="btn-admin btn-admin-outline">📥 Export Daftar Login (CSV)</button>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr auto; gap: 10px; margin-bottom: 16px; background: #0f172a; padding: 14px; border-radius: 10px; align-items: end;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Nama Pemilih</label>
+                <input type="text" id="new-voter-name" class="form-input" placeholder="e.g. Bpk. Budi Santoso">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Username / Kode</label>
+                <input type="text" id="new-voter-user" class="form-input" placeholder="e.g. pemilih01">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Password / PIN</label>
+                <input type="text" id="new-voter-pass" class="form-input" placeholder="e.g. 123456">
+              </div>
+              <button onclick="addVoter()" class="btn-admin btn-admin-success" style="height: 42px;">+ Tambah Pemilih</button>
+            </div>
+
+            <div id="voters-table-container" style="max-height: 360px; overflow-y: auto; border: 1px solid #334155; border-radius: 8px;"></div>
+          </div>
+
+          <!-- Card 4: Jabatan & Kandidat -->
+          <div class="admin-card">
+            <div class="admin-card-title">
+              <span>🏅 Daftar Jabatan &amp; Kandidat Pegawai Jemaat</span>
+              <button onclick="addVotingPosition()" class="btn-admin btn-admin-primary">+ Tambah Jabatan</button>
+            </div>
+            <div id="voting-positions-list" style="display: flex; flex-direction: column; gap: 20px;"></div>
+          </div>
+        </section>
+
         <!-- TAB: PERMOHONAN DOA -->
         <section id="tab-doa" class="tab-pane" style="display:none;">
           <div class="admin-card">
@@ -632,6 +720,7 @@
             }
           });
           loadDoaList();
+          loadVotingData();
           return;
         }
       } catch (e) {
@@ -673,6 +762,7 @@
           populateForm();
         }
         loadDoaList();
+        loadVotingData();
       } catch (err) {
         errorBox.textContent = 'Gagal terhubung ke server autentikasi.';
         errorBox.style.display = 'block';
@@ -796,20 +886,33 @@
     function renderBuletinProgramsList() {
       const container = document.getElementById('buletin-programs-list');
       if (!currentData.buletin.programs) currentData.buletin.programs = [];
-      container.innerHTML = currentData.buletin.programs.map((item, idx) => `
+      container.innerHTML = currentData.buletin.programs.map((item, idx) => {
+        const isPengkhotbah = /pengkhotbah/i.test(item.name || item.title || '');
+        const thirdFieldValue = item.verseText || item.detail || '';
+        return `
         <div class="item-card">
           <div style="font-weight: bold; color: #3b82f6; margin-bottom: 8px;">Urutan #${String(idx + 1).padStart(2, '0')}</div>
           <div class="form-group">
             <label class="form-label">Nama Acara / Bagian</label>
-            <input type="text" value="${item.name || item.title || ''}" placeholder="e.g. Follow The Bible / Lagu Pujian" onchange="updateBuletinProgram(${idx}, 'name', this.value)" class="form-input">
+            <input type="text" value="${escAttr(item.name || item.title || '')}" placeholder="e.g. Follow The Bible / Ayat Inti / Ayat Bersahutan" onchange="updateBuletinProgram(${idx}, 'name', this.value); renderBuletinProgramsList();" class="form-input">
           </div>
           <div class="form-group">
-            <label class="form-label">Petugas / Bacaan Ayat / Penyanyi</label>
-            <input type="text" value="${item.person || item.desc || ''}" placeholder="e.g. Bpk. Yuvandri - Kejadian 5:1-24" onchange="updateBuletinProgram(${idx}, 'person', this.value)" class="form-input">
+            <label class="form-label">Petugas / Referensi Ayat / Penyanyi</label>
+            <input type="text" value="${escAttr(item.person || item.desc || '')}" placeholder="e.g. Bpk. Yuvandri - Kejadian 5:1-24" onchange="updateBuletinProgram(${idx}, 'person', this.value)" class="form-input">
+          </div>
+          <div class="form-group">
+            ${isPengkhotbah ? `
+              <label class="form-label">Judul Khotbah (Opsional — Tampil Langsung di Web)</label>
+              <input type="text" value="${escAttr(thirdFieldValue)}" placeholder="e.g. Pengharapan Yang Hidup di Dalam Kristus" onchange="updateBuletinProgram(${idx}, 'verseText', this.value)" class="form-input">
+            ` : `
+              <label class="form-label">Isi Ayat / Ayat Inti / Ayat Bersahutan (Opsional — Dropdown di Web)</label>
+              <textarea style="min-height: 75px;" placeholder="Kosongkan jika tidak perlu dropdown. Contoh untuk Ayat Bersahutan:\nPemimpin: ...\nJemaat: ..." onchange="updateBuletinProgram(${idx}, 'verseText', this.value)" class="form-textarea">${escapeHtml(thirdFieldValue)}</textarea>
+            `}
           </div>
           <button onclick="removeBuletinProgram(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function renderArtikelList() {
@@ -827,11 +930,11 @@
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div class="form-group">
               <label class="form-label">Judul Artikel</label>
-              <input type="text" value="${art.title || ''}" onchange="updateArtikel(${idx}, 'title', this.value)" class="form-input">
+              <input type="text" value="${escAttr(art.title || '')}" onchange="updateArtikel(${idx}, 'title', this.value)" class="form-input">
             </div>
             <div class="form-group">
               <label class="form-label">Slug URL</label>
-              <input type="text" value="${art.slug || ''}" onchange="updateArtikel(${idx}, 'slug', this.value)" class="form-input">
+              <input type="text" value="${escAttr(art.slug || '')}" onchange="updateArtikel(${idx}, 'slug', this.value)" class="form-input">
             </div>
             <div class="form-group">
               <label class="form-label">Kategori</label>
@@ -842,26 +945,50 @@
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Penulis</label>
-              <input type="text" value="${art.author || ''}" onchange="updateArtikel(${idx}, 'author', this.value)" class="form-input">
+              <label class="form-label">Penulis / Tim (mis. Tim Renungan GMAHK Tanjung Barat)</label>
+              <input type="text" value="${escAttr(art.author || '')}" onchange="updateArtikel(${idx}, 'author', this.value)" class="form-input">
             </div>
             <div class="form-group">
-              <label class="form-label">Tanggal Publikasi</label>
-              <input type="date" value="${art.date || ''}" onchange="updateArtikel(${idx}, 'date', this.value)" class="form-input">
+              <label class="form-label">Tanggal Publikasi (Urutan)</label>
+              <input type="date" value="${escAttr(art.date || '')}" onchange="updateArtikel(${idx}, 'date', this.value)" class="form-input">
             </div>
             <div class="form-group">
+              <label class="form-label">Teks Tanggal Tampil (Opsional, mis. 19 Mei 2026)</label>
+              <input type="text" value="${escAttr(art.dateLabel || '')}" placeholder="Kosongkan untuk otomatis dari tanggal" onchange="updateArtikel(${idx}, 'dateLabel', this.value)" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ayat Inti Renungan (Tampil di Atas Isi Artikel)</label>
+              <input type="text" value="${escAttr(art.ayatInti || '')}" placeholder='e.g. "Hendaklah bangsa-bangsa mendapat kekuatan baru!..."' onchange="updateArtikel(${idx}, 'ayatInti', this.value)" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Referensi Ayat Inti (mis. Yesaya 41:1)</label>
+              <input type="text" value="${escAttr(art.ayatIntiRef || '')}" placeholder="e.g. Yesaya 41:1" onchange="updateArtikel(${idx}, 'ayatIntiRef', this.value)" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Judul Section Bacaan (Default: 📖 Bacaan Alkitab Hari Ini)</label>
+              <input type="text" value="${escAttr(art.verseLabel || '📖 Bacaan Alkitab Hari Ini')}" onchange="updateArtikel(${idx}, 'verseLabel', this.value)" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Referensi Ayat (mis. Mazmur 119:105)</label>
+              <input type="text" value="${escAttr(art.verseRef || '')}" placeholder="e.g. Mazmur 119:105" onchange="updateArtikel(${idx}, 'verseRef', this.value)" class="form-input">
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label class="form-label">Isi Bacaan Alkitab Hari Ini</label>
+              <input type="text" value="${escAttr(art.verse || '')}" placeholder='e.g. "Sebab firman-Mu adalah pelita bagi kakiku dan terang bagi jalanku."' onchange="updateArtikel(${idx}, 'verse', this.value)" class="form-input">
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
               <label class="form-label">Foto Thumbnail (URL / Upload)</label>
-              <input type="text" value="${art.thumbnail || ''}" onchange="updateArtikel(${idx}, 'thumbnail', this.value)" class="form-input">
+              <input type="text" value="${escAttr(art.thumbnail || '')}" onchange="updateArtikel(${idx}, 'thumbnail', this.value)" class="form-input">
               <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { currentData.artikel[${idx}].thumbnail = url; renderArtikelList(); }, 800)" style="margin-top: 4px; font-size: 11px;">
             </div>
           </div>
           <div class="form-group" style="margin-top: 8px;">
             <label class="form-label">Ringkasan Excerpt (Tampil di Homepage / Kartu)</label>
-            <input type="text" value="${art.description || ''}" onchange="updateArtikel(${idx}, 'description', this.value)" class="form-input">
+            <input type="text" value="${escAttr(art.description || '')}" onchange="updateArtikel(${idx}, 'description', this.value)" class="form-input">
           </div>
           <div class="form-group" style="margin-top: 8px;">
             <label class="form-label">Isi Lengkap Artikel (Markdown / Teks Renungan - Tampil di Detail Page)</label>
-            <textarea style="min-height: 120px;" onchange="updateArtikel(${idx}, 'content', this.value)" class="form-textarea">${art.content || ''}</textarea>
+            <textarea style="min-height: 120px;" onchange="updateArtikel(${idx}, 'content', this.value)" class="form-textarea">${escapeHtml(art.content || '')}</textarea>
           </div>
           <button onclick="removeArtikel(${idx})" class="btn-admin btn-admin-danger" style="margin-top: 10px;">🗑️ Hapus Artikel</button>
         </div>
@@ -1068,10 +1195,16 @@
         slug,
         title: 'Judul Renungan / Artikel Baru',
         date: now.toISOString().slice(0, 10),
+        dateLabel: '',
         author: 'Tim Renungan GMAHK Tanjung Barat',
         thumbnail: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900',
         category: 'Renungan Pagi',
         categorySlug: 'renungan-pagi',
+        ayatInti: '"Serahkanlah hidupmu kepada TUHAN dan percayalah kepada-Nya, dan Ia akan bertindak."',
+        ayatIntiRef: 'Mazmur 37:5',
+        verseLabel: '📖 Bacaan Alkitab Hari Ini',
+        verse: '"Sebab firman-Mu adalah pelita bagi kakiku dan terang bagi jalanku."',
+        verseRef: 'Mazmur 119:105',
         description: 'Ringkasan renungan singkat...',
         content: 'Tuliskan isi firman atau renungan lengkap di sini...',
         tags: ['renungan', 'iman']
@@ -1081,7 +1214,7 @@
 
     document.getElementById('btn-add-buletin-program').onclick = () => {
       if (!currentData.buletin.programs) currentData.buletin.programs = [];
-      currentData.buletin.programs.push({ name: 'Bagian / Lagu Pujian', person: 'Nama Petugas / Penyanyi / Ayat' });
+      currentData.buletin.programs.push({ name: 'Bagian / Lagu Pujian', person: 'Nama Petugas / Penyanyi / Ayat', verseText: '' });
       renderBuletinProgramsList();
     };
 
@@ -1183,6 +1316,9 @@
       currentData.pembangunan.bankOwner = document.getElementById('pembangunan-form-bankOwner').value;
 
       const saveResult = await saveCMSData(currentData);
+      if (window.votingData && Array.isArray(window.votingData.positions) && window.votingData.positions.length > 0) {
+        await window.saveVotingData(true);
+      }
 
       btn.disabled = false;
       btn.innerHTML = originalText;
@@ -1280,6 +1416,348 @@
         currentData = getCMSData();
         populateForm();
         alert('Data CMS berhasil direset!');
+      }
+    };
+
+    // =========================================================================
+    // VOTING / PEMILIHAN MANAGEMENT
+    // =========================================================================
+    window.votingData = {
+      title: 'Pemilihan Pegawai Jemaat 2026–2027',
+      subtitle: 'GMAHK Tanjung Barat',
+      verse: '',
+      isOpen: true,
+      maxVoters: 30,
+      positions: [],
+      voters: []
+    };
+
+    window.loadVotingData = async function() {
+      try {
+        const res = await fetch('/api/voting?action=admin-data', {
+          headers: { 'Authorization': `Bearer ${getAdminToken()}` }
+        });
+        if (!res.ok) return;
+        window.votingData = await res.json();
+        renderVotingAdmin();
+      } catch (e) {
+        console.warn('Gagal memuat data pemilihan:', e);
+      }
+    };
+
+    function renderVotingAdmin() {
+      const vd = window.votingData;
+      document.getElementById('voting-title').value = vd.title || '';
+      document.getElementById('voting-subtitle').value = vd.subtitle || '';
+      document.getElementById('voting-verse').value = vd.verse || '';
+      document.getElementById('voting-isOpen').value = String(Boolean(vd.isOpen));
+
+      const voters = vd.voters || [];
+      const votedCount = voters.filter((v) => v.hasVoted).length;
+      document.getElementById('voter-quota-badge').textContent = `${voters.length} / 30`;
+      document.getElementById('voting-summary-stats').textContent =
+        `${votedCount} dari ${voters.length} Pemilih Terdaftar Sudah Memilih (Maks. Kuota: 30 Orang)`;
+
+      // 1. Render Rekap Hasil
+      const resContainer = document.getElementById('voting-results-container');
+      resContainer.innerHTML = (vd.positions || []).map((pos) => {
+        const totalPosVotes = (pos.candidates || []).reduce((sum, c) => sum + (Number(c.votes) || 0), 0);
+        const sortedCands = [...(pos.candidates || [])].sort((a, b) => (Number(b.votes) || 0) - (Number(a.votes) || 0));
+        return `
+          <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:16px;">
+            <div style="font-weight:700; color:#f8fafc; font-size:15px; margin-bottom:4px;">${escapeHtml(pos.title)}</div>
+            <div style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Total suara masuk: ${totalPosVotes} suara</div>
+            ${sortedCands.map((c) => {
+              const v = Number(c.votes) || 0;
+              const pct = totalPosVotes > 0 ? Math.round((v / totalPosVotes) * 100) : 0;
+              return `
+                <div style="margin-bottom:10px;">
+                  <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+                    <span style="color:#e2e8f0;">${escapeHtml(c.name)}</span>
+                    <strong style="color:#60a5fa;">${v} pemilih (${pct}%)</strong>
+                  </div>
+                  <div style="height:8px; background:#1e293b; border-radius:999px; overflow:hidden;">
+                    <div style="height:100%; width:${pct}%; background:linear-gradient(90deg, #3b82f6, #10b981);"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }).join('');
+
+      // 2. Render Tabel 30 Pemilih
+      const tableWrap = document.getElementById('voters-table-container');
+      if (voters.length === 0) {
+        tableWrap.innerHTML = '<div style="padding:20px; text-align:center; color:#94a3b8;">Belum ada pemilih terdaftar. Klik "Generate Otomatis (s.d. 30)" atau tambah pemilih secara manual di atas.</div>';
+      } else {
+        tableWrap.innerHTML = `
+          <table style="width:100%; border-collapse:collapse; font-size:13px;">
+            <thead>
+              <tr style="background:#0f172a; color:#94a3b8; text-align:left; border-bottom:1px solid #334155;">
+                <th style="padding:10px 12px;">#</th>
+                <th style="padding:10px 12px;">Nama Pemilih</th>
+                <th style="padding:10px 12px;">Username</th>
+                <th style="padding:10px 12px;">Password / PIN</th>
+                <th style="padding:10px 12px;">Status</th>
+                <th style="padding:10px 12px; text-align:right;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${voters.map((v, idx) => `
+                <tr style="border-bottom:1px solid #1e293b;">
+                  <td style="padding:8px 12px; color:#94a3b8;">${idx + 1}</td>
+                  <td style="padding:8px 12px; font-weight:600; color:#f8fafc;">${escapeHtml(v.name)}</td>
+                  <td style="padding:8px 12px; color:#93c5fd;"><code>${escapeHtml(v.username)}</code></td>
+                  <td style="padding:8px 12px; color:#fcd34d;"><code>${escapeHtml(v.password)}</code></td>
+                  <td style="padding:8px 12px;">
+                    ${v.hasVoted
+                      ? `<span style="color:#34d399; font-weight:600;">✅ Sudah (${escapeHtml(v.votedAt || '')})</span>`
+                      : `<span style="color:#94a3b8;">⏳ Belum</span>`}
+                  </td>
+                  <td style="padding:8px 12px; text-align:right; white-space:nowrap;">
+                    ${v.hasVoted ? `<button onclick="resetSingleVoter(${idx})" class="btn-admin btn-admin-outline" style="padding:4px 8px; font-size:11px; margin-right:4px;">↺ Reset</button>` : ''}
+                    <button onclick="removeVoter(${idx})" class="btn-admin btn-admin-danger" style="padding:4px 8px; font-size:11px;">🗑️</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      // 3. Render Jabatan & Kandidat
+      const posContainer = document.getElementById('voting-positions-list');
+      posContainer.innerHTML = (vd.positions || []).map((pos, pIdx) => {
+        const isEnabled = pos.enabled !== false;
+        return `
+        <div style="background:#0f172a; border:1px solid ${isEnabled ? '#334155' : '#475569'}; opacity:${isEnabled ? '1' : '0.72'}; border-radius:12px; padding:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <strong style="color:#60a5fa; font-size:15px;">Jabatan #${pIdx + 1}: ${escapeHtml(pos.title)}</strong>
+              <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; background:${isEnabled ? '#064e3b' : '#334155'}; color:${isEnabled ? '#34d399' : '#cbd5e1'}; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; border:1px solid ${isEnabled ? '#059669' : '#475569'};">
+                <input type="checkbox" ${isEnabled ? 'checked' : ''} onchange="toggleVotingPosition(${pIdx}, this.checked)" style="accent-color:#10b981; cursor:pointer;">
+                <span>${isEnabled ? '🟢 ON (Muncul di /vouter)' : '⚫ OFF (Disembunyikan)'}</span>
+              </label>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button onclick="addVotingCandidate(${pIdx})" class="btn-admin btn-admin-primary" style="padding:6px 12px; font-size:12px;">+ Tambah Kandidat</button>
+              <button onclick="removeVotingPosition(${pIdx})" class="btn-admin btn-admin-danger" style="padding:6px 12px; font-size:12px;">🗑️ Hapus Jabatan</button>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 2fr; gap:12px; margin-bottom:14px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Nama Jabatan</label>
+              <input type="text" value="${escAttr(pos.title)}" onchange="votingData.positions[${pIdx}].title = this.value" class="form-input">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Deskripsi Tugas</label>
+              <input type="text" value="${escAttr(pos.desc || '')}" onchange="votingData.positions[${pIdx}].desc = this.value" class="form-input">
+            </div>
+          </div>
+          <div class="item-list-grid">
+            ${(pos.candidates || []).map((c, cIdx) => `
+              <div class="item-card">
+                <img src="${escAttr(c.photo || 'octav.png')}" alt="${escAttr(c.name)}">
+                <div class="form-group">
+                  <label class="form-label">Nama Kandidat (${Number(c.votes) || 0} suara)</label>
+                  <input type="text" value="${escAttr(c.name)}" onchange="votingData.positions[${pIdx}].candidates[${cIdx}].name = this.value" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Keterangan / Visi Singkat</label>
+                  <input type="text" value="${escAttr(c.bio || '')}" onchange="votingData.positions[${pIdx}].candidates[${cIdx}].bio = this.value" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Foto Kandidat (URL / Upload)</label>
+                  <input type="text" value="${escAttr(c.photo || '')}" onchange="votingData.positions[${pIdx}].candidates[${cIdx}].photo = this.value" class="form-input">
+                  <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { votingData.positions[${pIdx}].candidates[${cIdx}].photo = url; renderVotingAdmin(); }, 400)" style="margin-top:6px;">
+                </div>
+                <button onclick="removeVotingCandidate(${pIdx}, ${cIdx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus Kandidat</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;}).join('');
+    }
+
+    window.addVoter = async function() {
+      const voters = window.votingData.voters || [];
+      if (voters.length >= 30) {
+        alert('Kuota maksimal 30 pemilih sudah tercapai!');
+        return;
+      }
+      const name = document.getElementById('new-voter-name').value.trim();
+      const username = document.getElementById('new-voter-user').value.trim();
+      const password = document.getElementById('new-voter-pass').value.trim();
+      if (!name || !username || !password) {
+        alert('Nama, Username, dan Password pemilih wajib diisi!');
+        return;
+      }
+      if (voters.some((v) => v.username.toLowerCase() === username.toLowerCase())) {
+        alert('Username pemilih sudah digunakan!');
+        return;
+      }
+      voters.push({ id: `v-${Date.now()}-${voters.length}`, name, username, password, hasVoted: false, votedAt: null });
+      window.votingData.voters = voters;
+      document.getElementById('new-voter-name').value = '';
+      document.getElementById('new-voter-user').value = '';
+      document.getElementById('new-voter-pass').value = '';
+      renderVotingAdmin();
+      await window.saveVotingData(true);
+    };
+
+    window.generate30Voters = async function() {
+      const voters = window.votingData.voters || [];
+      if (voters.length >= 30) {
+        alert('Sudah ada 30 pemilih terdaftar.');
+        return;
+      }
+      let num = 1;
+      while (voters.length < 30) {
+        const code = `pemilih${String(num).padStart(2, '0')}`;
+        if (!voters.some((v) => v.username.toLowerCase() === code)) {
+          const pin = String(Math.floor(100000 + Math.random() * 900000));
+          voters.push({
+            id: `v-${Date.now()}-${num}`,
+            name: `Pemilih Jemaat ${String(num).padStart(2, '0')}`,
+            username: code,
+            password: pin,
+            hasVoted: false,
+            votedAt: null
+          });
+        }
+        num++;
+      }
+      window.votingData.voters = voters;
+      renderVotingAdmin();
+      await window.saveVotingData(true);
+    };
+
+    window.removeVoter = async (idx) => {
+      window.votingData.voters.splice(idx, 1);
+      renderVotingAdmin();
+      await window.saveVotingData(true);
+    };
+
+    window.resetSingleVoter = async (idx) => {
+      if (!confirm('Reset status memilih akun ini agar bisa memilih ulang?')) return;
+      window.votingData.voters[idx].hasVoted = false;
+      window.votingData.voters[idx].votedAt = null;
+      window.votingData.voters[idx].votedPositions = {};
+      renderVotingAdmin();
+      await window.saveVotingData(true);
+    };
+
+    window.exportVotersCSV = function() {
+      const voters = window.votingData.voters || [];
+      if (voters.length === 0) {
+        alert('Belum ada data pemilih untuk di-export.');
+        return;
+      }
+      const rows = ['No,Nama Pemilih,Username,Password/PIN,Status'];
+      voters.forEach((v, i) => {
+        rows.push(`${i + 1},"${v.name.replaceAll('"', '""')}","${v.username}","${v.password}","${v.hasVoted ? 'Sudah Memilih' : 'Belum'}"`);
+      });
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `daftar-akses-30-pemilih-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.toggleVotingPosition = async (pIdx, checked) => {
+      window.votingData.positions[pIdx].enabled = Boolean(checked);
+      renderVotingAdmin();
+      await window.saveVotingData(true);
+    };
+
+    window.addVotingPosition = () => {
+      if (!window.votingData.positions) window.votingData.positions = [];
+      const id = `pos-${Date.now()}`;
+      window.votingData.positions.push({
+        id,
+        title: 'Jabatan Baru',
+        desc: 'Deskripsi tugas pelayanan...',
+        enabled: true,
+        candidates: [
+          { id: `c-${Date.now()}-1`, name: 'Kandidat 1', photo: 'octav.png', bio: 'Profil singkat kandidat...', votes: 0 }
+        ]
+      });
+      renderVotingAdmin();
+    };
+
+    window.removeVotingPosition = (pIdx) => {
+      if (!confirm('Hapus jabatan ini beserta seluruh kandidatnya?')) return;
+      window.votingData.positions.splice(pIdx, 1);
+      renderVotingAdmin();
+    };
+
+    window.addVotingCandidate = (pIdx) => {
+      const pos = window.votingData.positions[pIdx];
+      if (!pos.candidates) pos.candidates = [];
+      pos.candidates.push({
+        id: `c-${Date.now()}-${pos.candidates.length}`,
+        name: `Kandidat ${pos.candidates.length + 1}`,
+        photo: 'octav.png',
+        bio: 'Profil singkat kandidat...',
+        votes: 0
+      });
+      renderVotingAdmin();
+    };
+
+    window.removeVotingCandidate = (pIdx, cIdx) => {
+      window.votingData.positions[pIdx].candidates.splice(cIdx, 1);
+      renderVotingAdmin();
+    };
+
+    window.saveVotingData = async function(silent = false) {
+      try {
+        const res = await fetch('/api/voting?action=admin-save', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${getAdminToken()}`
+          },
+          body: JSON.stringify(window.votingData)
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          alert(json.error || 'Gagal menyimpan data pemilihan.');
+          return;
+        }
+        window.votingData = json.data;
+        renderVotingAdmin();
+        if (!silent) {
+          const toast = document.getElementById('toast');
+          toast.textContent = '✅ Data Pemilihan & 30 Pemilih berhasil disimpan!';
+          toast.style.display = 'block';
+          setTimeout(() => {
+            toast.style.display = 'none';
+            toast.textContent = '✅ Perubahan berhasil disimpan!';
+          }, 3000);
+        }
+      } catch {
+        if (!silent) alert('Gagal terhubung ke server pemilihan.');
+      }
+    };
+
+    window.resetAllVotes = async function() {
+      if (!confirm('Yakin ingin mereset SEMUA hasil suara menjadi 0 dan membuka ulang status semua pemilih?')) return;
+      try {
+        const res = await fetch('/api/voting?action=admin-reset-votes', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${getAdminToken()}` }
+        });
+        const json = await res.json();
+        if (res.ok && json.data) {
+          window.votingData = json.data;
+          renderVotingAdmin();
+          alert('Seluruh suara berhasil direset ke 0!');
+        }
+      } catch {
+        alert('Gagal mereset suara.');
       }
     };
 

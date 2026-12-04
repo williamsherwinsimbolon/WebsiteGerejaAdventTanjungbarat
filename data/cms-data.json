@@ -6,6 +6,10 @@
     "sub": "Jakarta Selatan",
     "verse": "\"Berbahagialah orang yang miskin di hadapan Allah, karena merekalah yang empunya Kerajaan Surga.\" — Matius 5:3"
   },
+  "sliderSection": {
+    "tag": "👥 Kegiatan Jemaat",
+    "title": "Kegiatan Gereja 2026"
+  },
   "slider": [
     {
       "img": "image1.jpeg",
@@ -124,7 +128,7 @@
     "heroImg": "https://images.unsplash.com/photo-1438032005730-c779502df39b?q=80&w=1200",
     "kicker": "Buletin Kebaktian Sabat",
     "title": "Datanglah Dengan Hati Yang Menyembah",
-    "date": "Sabat, 17 Mei 2026 - GMAHK Tanjung Barat",
+    "date": "Sabat, 5 November 2026 - GMAHK Tanjung Barat",
     "verse": "\"Ingatlah dan kuduskanlah hari Sabat.\"",
     "verseRef": "Keluaran 20:8",
     "theme": "Bertumbuh Dalam Firman",
@@ -132,7 +136,8 @@
     "programs": [
       {
         "name": "Follow The Bible",
-        "person": "Bpk. Yuvandri - Kejadian 5:1-24"
+        "person": "Bpk. Yuvandri ",
+        "verseText": "Keturunan Adam\n5:1 Inilah daftar keturunan Adam 1 . Pada waktu manusia itu diciptakan oleh Allah, dibuat-Nyalah dia menurut rupa Allah; \n\n5:2 laki-laki dan perempuan diciptakan-Nya mereka. Ia memberkati mereka dan memberikan nama \"Manusia\" kepada mereka, pada waktu mereka diciptakan. \n\n5:3 Setelah Adam hidup seratus tiga puluh tahun, ia memperanakkan seorang laki-laki menurut rupa dan gambarnya, lalu memberi nama Set kepadanya. \n\n5:4 Umur Adam, setelah memperanakkan Set, delapan ratus tahun, dan ia memperanakkan anak-anak lelaki dan perempuan. \n\n5:5 Jadi Adam mencapai umur sembilan ratus tiga puluh tahun 2 , lalu ia mati.\n\n 5:6 Setelah Set hidup seratus lima tahun, ia memperanakkan Enos 3 . \n\n5:7 Dan Set masih hidup delapan ratus tujuh tahun, setelah ia memperanakkan Enos, dan ia memperanakkan anak-anak lelaki dan perempuan. \n\n5:8 Jadi Set mencapai umur sembilan ratus dua belas tahun, lalu ia mati. \n\n5:9 Setelah Enos hidup sembilan puluh tahun, ia memperanakkan Kenan. \n\n5:10 Dan Enos masih hidup delapan ratus lima belas tahun, setelah ia memperanakkan Kenan, dan ia memperanakkan anak-anak lelaki dan perempuan. \n\n5:11 Jadi Enos mencapai umur sembilan ratus lima tahun, lalu ia mati. \n\n5:12 Setelah Kenan hidup tujuh puluh tahun, ia memperanakkan Mahalaleel. \n\n5:13 Dan Kenan masih hidup delapan ratus empat puluh tahun, setelah ia memperanakkan Mahalaleel, dan ia memperanakkan anak-anak lelaki dan perempuan. \n\n5:14 Jadi Kenan mencapai umur sembilan ratus sepuluh tahun, lalu ia mati. \n\n5:15 Setelah Mahalaleel hidup enam puluh lima tahun, ia memperanakkan Yared. \n\n5:16 Dan Mahalaleel masih hidup delapan ratus tiga puluh tahun, setelah ia memperanakkan Yared, dan ia memperanakkan anak-anak lelaki dan perempuan. \n\n5:17 Jadi Mahalaleel mencapai umur delapan ratus sembilan puluh lima tahun, lalu ia mati. \n\n5:18 Setelah Yared hidup seratus enam puluh dua tahun, ia memperanakkan Henokh. \n\n5:19 Dan Yared masih hidup delapan ratus tahun, setelah ia memperanakkan Henokh, dan ia memperanakkan anak-anak lelaki dan perempuan. \n\n5:20 Jadi Yared mencapai umur sembilan ratus enam puluh dua tahun, lalu ia mati. \n\n5:21 Setelah Henokh hidup enam puluh lima tahun, ia memperanakkan Metusalah. \n\n5:22 Dan Henokh hidup bergaul dengan Allah 4  selama tiga ratus tahun lagi, setelah ia memperanakkan Metusalah, dan ia memperanakkan anak-anak lelaki dan perempuan. \n\n5:23 Jadi Henokh mencapai umur tiga ratus enam puluh lima tahun. \n\n5:24 Dan Henokh hidup bergaul dengan Allah, lalu ia tidak ada lagi, sebab ia telah diangkat oleh Allah 5 .\n"
       },
       {
         "name": "Pemimpin Sekolah Sabat",
@@ -140,7 +145,8 @@
       },
       {
         "name": "Ayat Inti dan Doa",
-        "person": "Bpk. Surung Simanjuntak"
+        "person": "Bpk. Surung Simanjuntak",
+        "verseText": "Amsal 1 : 7\n\nTakut akan Tuhan ialah permulahan pengetahuan tetapi orang bodoh menghina hikmat dan didikan"
       },
       {
         "name": "Bacaan Mission",
@@ -169,25 +175,39 @@
       {
         "name": "Lagu Pujian",
         "person": "Remidian Chorale"
+      },
+      {
+        "name": "Pengkhotbah",
+        "person": "Pdt. Rudianto Pasaribu",
+        "verseText": "\"Hari yang bahagia\"."
+      },
+      {
+        "name": "Bagian / Lagu Pujian",
+        "person": "Nama Petugas / Penyanyi / Ayat",
+        "verseText": ""
       }
-    ]
+    ],
+    "sideImg": "image2.jpeg"
   },
   "artikel": [
     {
-      "slug": "pagi-yang-dimulai-dengan-doa",
-      "title": "Pagi Yang Dimulai Dengan Doa",
-      "date": "2026-05-19",
+      "slug": "jangan-melupakan-sejarah",
+      "title": "Jangan Melupakan Sejarah",
+      "date": "2026-12-04",
       "author": "Tim Renungan GMAHK Tanjung Barat",
       "thumbnail": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900",
       "category": "Renungan Pagi",
       "categorySlug": "renungan-pagi",
-      "description": "Renungan singkat tentang menyerahkan langkah pertama hari ini kepada Tuhan.",
-      "content": "Setiap pagi adalah kesempatan baru yang Tuhan berikan bagi kita. Saat kita terbangun dari tidur, langkah terbaik yang dapat kita ambil adalah berlutut dan menyerahkan seluruh rencana hari ini kepada Tuhan.\n\n### Mengapa Doa Pagi Begitu Penting?\n1. **Menyelaraskan Hati Dengan Kehendak Tuhan**: Doa pagi menolong pikiran kita tetap tenang menghadapi kesibukan.\n2. **Kekuatan Di Tengah Pergumulan**: Firman Tuhan berjanji bahwa rahmat-Nya selalu baru setiap pagi.\n\n> \"Sebab firman-Mu adalah pelita bagi kakiku dan terang bagi jalanku.\" — Mazmur 119:105",
+      "description": "KELUAR DARI ABU–1",
+      "content": "\n\nPembaruan dan pembangunan kembali merupakan fokus yang paling utama dalam pemikiran umat Advent di tahun-tahun awal abad ke-20. Kebakaran hebat tidak hanya menghancurkan keberadaan institusi denominasi di Battle Creek; denominasi tersebut tidak hanya kehilangan J.H. Kellogg, A.T. Jones, E.J. Waggoner, dan yang lainnya; tetapi dalam prosesnya Kellogg telah merebut kepemilikan Sanatorium Battle Creek yang telah dibangun kembali dan sekolah kedokteran gereja (American Medical Missionary College) dari denominasi tersebut.\n\nSudah saatnya bukan hanya untuk membangun kembali, tetapi juga mendirikannya di lokasi yang baru. Pada awal abad ke-20, migrasi terus-menerus umat Advent ke Battle Creek telah menjadi masalah yang nyata. Bukannya tinggal di berbagai tempat di mana mereka dapat memberikan kesaksian tentang iman mereka, malah sebagian besar anggota Advent telah berkumpul di kota, bergosip di antara mereka sendiri dan dalam cara lain menghalangi penyebaran misi Advent.\n\nSelain itu, Battle Creek telah menjadi pusat basis kekuatan Adventisme sedunia secara berlebihan. Tidak hanya lembaga gereja yang terbesar dan paling berpengaruh berlokasi di sana, tetapi juga kantor pusat sedunia berada di lokasi yang sama. Sejumlah orang yang duduk di dewan yang saling terkait \"memerintah\" Adventisme di mana-mana. Singkatnya, pada tahun 1900 Battle Creek bagi orang-orang Gereja Masehi Advent Hari Ketujuh telah menjadi seperti Yerusalem bagi orang Yahudi dan seperti Salt Lake City bagi orang Mormon. Dan pada abad baru itu, terjadilah perpecahan \"kota suci'' umat Gereja Masehi Advent Hari Ketujuh.\n\nSejak awal tahun 1890-an Ellen White telah mendesak agar dilakukan pemindahan dan penyebaran. Akan tetapi, tidak banyak yang menanggapi. Pemimpin lembaga pertama yang memulai pemindahan dari kota itu adalah E.A. Sutherland dan P. T. Magan, yang memindahkan Sekolah Tinggi Battle Creek ke Berrien Springs, Michigan, pada tahun 1901.\n\nKebakaran tahun 1902 yang menghancurkan gedung penerbitan Review and Herald memberikan dorongan yang diperlukan untuk memindahkan program penerbitan dan kantor pusat General Conference keluar dari kota itu.\n\nKe mana harus pergi menjadi masalah utama bagi banyak orang. Awalnya tampak bahwa Kota New York mungkin merupakan lokasi yang tepat, tetapi pada tahun 1903 Washington, D.C, menjadi lokasi yang lebih dipilih.\n\nDengan berkumpul di \"pusat-pusat\" tertentu, umat Advent telah menghambat penyebaran pekabaran Advent sejak awal. Mungkin bagian dari amanat kepada kita adalah agar lebih banyak dari kita perlu pindah ke daerah-daerah di mana kita dapat bersaksi kepada tetangga kita. Pikirkanlah hal itu.",
       "tags": [
         "doa",
         "iman",
         "pagi"
-      ]
+      ],
+      "verse": "1 Tesalonika 5 ",
+      "verseRef": "",
+      "ayatInti": "\"Hendaklah bangsa-bangsa mendapat kekuatan baru! Biarlah mereka datang mendekat, kemudian berbicara \" (Yesaya 41: 1)."
     },
     {
       "slug": "tenang-di-tengah-hari-yang-padat",
