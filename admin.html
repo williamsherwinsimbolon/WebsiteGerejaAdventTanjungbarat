@@ -416,13 +416,13 @@
                 <label class="form-label">Foto Background Header Buletin (URL / Upload)</label>
                 <img id="preview-buletin-heroImg" src="" alt="Header Buletin" style="width: 100%; height: 140px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; background: #0f172a;">
                 <input type="text" id="buletin-heroImg" class="form-input" placeholder="Masukkan URL Foto atau upload file" oninput="document.getElementById('preview-buletin-heroImg').src = this.value">
-                <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { document.getElementById('buletin-heroImg').value = url; document.getElementById('preview-buletin-heroImg').src = url; currentData.buletin.heroImg = url; }, 1200)" style="margin-top: 6px;">
+                <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { document.getElementById('buletin-heroImg').value = url; document.getElementById('preview-buletin-heroImg').src = url; currentData.buletin.heroImg = url; }, 1600)" style="margin-top: 6px;">
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label">Foto Kartu Susunan Acara / Tema Pelayanan (URL / Upload)</label>
                 <img id="preview-buletin-sideImg" src="" alt="Foto Susunan Acara" style="width: 100%; height: 140px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; background: #0f172a;">
                 <input type="text" id="buletin-sideImg" class="form-input" placeholder="Masukkan URL Foto atau upload file" oninput="document.getElementById('preview-buletin-sideImg').src = this.value">
-                <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { document.getElementById('buletin-sideImg').value = url; document.getElementById('preview-buletin-sideImg').src = url; currentData.buletin.sideImg = url; }, 1000)" style="margin-top: 6px;">
+                <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { document.getElementById('buletin-sideImg').value = url; document.getElementById('preview-buletin-sideImg').src = url; currentData.buletin.sideImg = url; }, 1200)" style="margin-top: 6px;">
               </div>
             </div>
             <div class="form-group">
@@ -979,7 +979,7 @@
             <div class="form-group" style="grid-column: 1 / -1;">
               <label class="form-label">Foto Thumbnail (URL / Upload)</label>
               <input type="text" value="${escAttr(art.thumbnail || '')}" onchange="updateArtikel(${idx}, 'thumbnail', this.value)" class="form-input">
-              <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { currentData.artikel[${idx}].thumbnail = url; renderArtikelList(); }, 800)" style="margin-top: 4px; font-size: 11px;">
+              <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { currentData.artikel[${idx}].thumbnail = url; renderArtikelList(); }, 1200)" style="margin-top: 4px; font-size: 11px;">
             </div>
           </div>
           <div class="form-group" style="margin-top: 8px;">
@@ -1044,7 +1044,7 @@
           <div class="form-group">
             <label class="form-label">URL Foto / File</label>
             <input type="text" value="${escAttr(p.img)}" onchange="updatePengurus(${idx}, 'img', this.value)" class="form-input">
-            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updatePengurus(${idx}, 'img', url), 400)" style="margin-top: 6px;">
+            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updatePengurus(${idx}, 'img', url), 600)" style="margin-top: 6px;">
           </div>
           <button onclick="removePengurus(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
         </div>
@@ -1071,15 +1071,15 @@
           <div class="form-group">
             <label class="form-label">URL Foto / File Upload</label>
             <input type="text" value="${g.img}" onchange="updateGaleri(${idx}, 'img', this.value)" class="form-input">
-            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updateGaleri(${idx}, 'img', url), 800)" style="margin-top: 6px;">
+            <input type="file" accept="image/*" onchange="uploadImage(event, (url) => updateGaleri(${idx}, 'img', url), 1200)" style="margin-top: 6px;">
           </div>
           <button onclick="removeGaleri(${idx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus</button>
         </div>
       `).join('');
     }
 
-    // Kompres gambar otomatis di browser (max 1200px, WebP/JPEG 82%) sebelum upload
-    function compressImageFile(file, maxWidth = 1200, quality = 0.82) {
+    // Kompres gambar otomatis di browser (max 1600px, WebP/JPEG 88%) sebelum upload
+    function compressImageFile(file, maxWidth = 1600, quality = 0.88) {
       return new Promise((resolve) => {
         if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
           return resolve(file);
@@ -1097,6 +1097,8 @@
           canvas.width = width;
           canvas.height = height;
           const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, width, height);
           const targetMime = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
           const ext = targetMime === 'image/webp' ? '.webp' : '.jpg';
@@ -1117,10 +1119,10 @@
     }
 
     // Helper file uploader (Auto-Resize sesuai slot -> Upload ke /api/upload -> Base64 fallback)
-    window.uploadImage = async function(e, callback, maxWidth = 1200) {
+    window.uploadImage = async function(e, callback, maxWidth = 1600) {
       const rawFile = e.target.files[0];
       if (!rawFile) return;
-      const file = await compressImageFile(rawFile, maxWidth, 0.8);
+      const file = await compressImageFile(rawFile, maxWidth, 0.88);
 
       const reader = new FileReader();
       reader.onload = async (event) => {
@@ -1570,7 +1572,7 @@
                 <div class="form-group">
                   <label class="form-label">Foto Kandidat (URL / Upload)</label>
                   <input type="text" value="${escAttr(c.photo || '')}" onchange="votingData.positions[${pIdx}].candidates[${cIdx}].photo = this.value" class="form-input">
-                  <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { votingData.positions[${pIdx}].candidates[${cIdx}].photo = url; renderVotingAdmin(); }, 400)" style="margin-top:6px;">
+                  <input type="file" accept="image/*" onchange="uploadImage(event, (url) => { votingData.positions[${pIdx}].candidates[${cIdx}].photo = url; renderVotingAdmin(); }, 600)" style="margin-top:6px;">
                 </div>
                 <button onclick="removeVotingCandidate(${pIdx}, ${cIdx})" class="btn-admin btn-admin-danger" style="width:100%;">🗑️ Hapus Kandidat</button>
               </div>
