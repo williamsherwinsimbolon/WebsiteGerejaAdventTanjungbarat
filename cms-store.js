@@ -470,10 +470,150 @@ export function renderCMSContent() {
   }
 
   // 5. Render Galeri Foto (Homepage #foto & Kegiatan.html)
+  const ensureGalleryLightbox = () => {
+    let lb = document.getElementById('gallery-lightbox');
+    if (lb) return lb;
+
+    lb = document.createElement('div');
+    lb.id = 'gallery-lightbox';
+    lb.className = 'gallery-lightbox';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.hidden = true;
+    lb.innerHTML = `
+      <div class="gallery-lightbox-backdrop"></div>
+      <div class="gallery-lightbox-dialog">
+        <button type="button" class="gallery-lightbox-close" aria-label="Tutup">&times;</button>
+        <button type="button" class="gallery-lightbox-nav gallery-lightbox-prev" aria-label="Foto sebelumnya">&#8249;</button>
+        <button type="button" class="gallery-lightbox-nav gallery-lightbox-next" aria-label="Foto berikutnya">&#8250;</button>
+        <div class="gallery-lightbox-media">
+          <img class="gallery-lightbox-img" src="" alt="">
+        </div>
+        <div class="gallery-lightbox-footer">
+          <div class="gallery-lightbox-meta">
+            <span class="gallery-lightbox-badge"></span>
+            <h4 class="gallery-lightbox-title"></h4>
+            <p class="gallery-lightbox-date"></p>
+          </div>
+          <div class="gallery-lightbox-actions">
+            <span class="gallery-lightbox-counter"></span>
+            <button type="button" class="gallery-lightbox-download">⬇️ Download Foto</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(lb);
+
+    const state = { items: [], index: 0 };
+    const imgEl = lb.querySelector('.gallery-lightbox-img');
+    const badgeEl = lb.querySelector('.gallery-lightbox-badge');
+    const titleEl = lb.querySelector('.gallery-lightbox-title');
+    const dateEl = lb.querySelector('.gallery-lightbox-date');
+    const counterEl = lb.querySelector('.gallery-lightbox-counter');
+    const prevBtn = lb.querySelector('.gallery-lightbox-prev');
+    const nextBtn = lb.querySelector('.gallery-lightbox-next');
+    const dlBtn = lb.querySelector('.gallery-lightbox-download');
+
+    const renderCurrent = () => {
+      const item = state.items[state.index];
+      if (!item) return;
+      imgEl.src = item.img || '';
+      imgEl.alt = item.title || 'Foto Kegiatan';
+      badgeEl.textContent = item.badge || 'GALERI';
+      badgeEl.style.display = item.badge ? 'inline-block' : 'none';
+      titleEl.textContent = item.title || 'Foto Kegiatan Jemaat';
+      dateEl.textContent = item.date || '';
+      dateEl.style.display = item.date ? 'block' : 'none';
+      counterEl.textContent = `${state.index + 1} / ${state.items.length}`;
+      const showNav = state.items.length > 1;
+      prevBtn.style.display = showNav ? 'flex' : 'none';
+      nextBtn.style.display = showNav ? 'flex' : 'none';
+    };
+
+    const close = () => {
+      lb.hidden = true;
+      document.body.style.overflow = '';
+    };
+
+    const step = (delta) => {
+      if (!state.items.length) return;
+      state.index = (state.index + delta + state.items.length) % state.items.length;
+      renderCurrent();
+    };
+
+    lb.querySelector('.gallery-lightbox-backdrop').addEventListener('click', close);
+    lb.querySelector('.gallery-lightbox-close').addEventListener('click', close);
+    prevBtn.addEventListener('click', () => step(-1));
+    nextBtn.addEventListener('click', () => step(1));
+
+    dlBtn.addEventListener('click', async () => {
+      const item = state.items[state.index];
+      if (!item || !item.img) return;
+      const originalText = dlBtn.textContent;
+      dlBtn.disabled = true;
+      dlBtn.textContent = '⏳ Mengunduh...';
+      const safeName = (item.title || `foto-kegiatan-${state.index + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `foto-kegiatan-${state.index + 1}`;
+      const extMatch = item.img.split('?')[0].match(/\.(jpe?g|png|webp|gif)$/i);
+      const ext = extMatch ? extMatch[0].toLowerCase() : '.jpg';
+      const filename = `${safeName}${ext}`;
+
+      try {
+        const res = await fetch(item.img, { mode: 'cors' });
+        if (!res.ok) throw new Error('Fetch failed');
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+      } catch {
+        const a = document.createElement('a');
+        a.href = item.img;
+        a.download = filename;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } finally {
+        dlBtn.disabled = false;
+        dlBtn.textContent = originalText;
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (lb.hidden) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft') step(-1);
+      else if (e.key === 'ArrowRight') step(1);
+    });
+
+    lb._openGallery = (items, index) => {
+      state.items = items || [];
+      state.index = Math.max(0, Math.min(index || 0, state.items.length - 1));
+      renderCurrent();
+      lb.hidden = false;
+      document.body.style.overflow = 'hidden';
+    };
+
+    return lb;
+  };
+
+  const openGalleryLightbox = (items, index) => {
+    const lb = ensureGalleryLightbox();
+    lb._openGallery(items, index);
+  };
+
   const fotoGrid = document.querySelector('#foto .foto-grid');
   if (fotoGrid && data.galeri && data.galeri.length > 0) {
-    fotoGrid.innerHTML = data.galeri.map((g) => `
-      <div class="foto-item">
+    fotoGrid.innerHTML = data.galeri.map((g, idx) => `
+      <div class="foto-item" data-gallery-idx="${idx}">
         <img src="${g.img}" alt="${g.title}" loading="lazy" decoding="async">
         <div class="foto-badge">${g.badge}</div>
         <div class="foto-overlay">
@@ -484,12 +624,15 @@ export function renderCMSContent() {
         </div>
       </div>
     `).join('');
+    fotoGrid.querySelectorAll('.foto-item').forEach((el, idx) => {
+      el.addEventListener('click', () => openGalleryLightbox(data.galeri, idx));
+    });
   }
 
   const kegiatanPhotoGrid = document.querySelector('.kegiatan-photo-grid');
   if (kegiatanPhotoGrid && data.galeri && data.galeri.length > 0) {
     kegiatanPhotoGrid.innerHTML = data.galeri.map((g, idx) => `
-      <figure class="kegiatan-photo ${idx === 0 ? 'kegiatan-photo-large' : ''}">
+      <figure class="kegiatan-photo ${idx === 0 ? 'kegiatan-photo-large' : ''}" data-gallery-idx="${idx}">
         <img src="${g.img}" alt="${g.title}" loading="lazy" decoding="async">
         <figcaption>
           <span>${g.badge}</span>
@@ -497,6 +640,9 @@ export function renderCMSContent() {
         </figcaption>
       </figure>
     `).join('');
+    kegiatanPhotoGrid.querySelectorAll('.kegiatan-photo').forEach((el, idx) => {
+      el.addEventListener('click', () => openGalleryLightbox(data.galeri, idx));
+    });
   }
 
   const upcomingGrid = document.querySelector('.upcoming-grid');
